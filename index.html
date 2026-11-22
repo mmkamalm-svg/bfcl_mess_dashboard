@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>অফিস মেস ম্যানেজমেন্ট ড্যাশবোর্ড</title>
+
+    <!-- =========================================================
+         ১. এক্সটার্নাল লাইব্রেরি (Firebase SDK + Optional html2canvas)
+         ========================================================= -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
+
+    <!-- =========================================================
+         ২. CSS স্টাইল সেকশন (পেইজের রঙ, লেআউট, টেবিল ও প্রিন্ট স্টাইল)
+         ========================================================= -->
+    <style>
+        /* --- ২.১ কালার ভেরিয়েবল ও বেসিক পেজ স্টাইল --- */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #1abc9c;
+            --bg-color: #f4f7f6;
+            --danger-color: #e74c3c;
+            --info-color: #27ae60;
+            --warning-color: #e67e22;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 15px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: auto;
+        }
+
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        /* --- ২.২ টপ বার (মাস সিলেক্টর ও সার্চ) এবং ট্যাব স্টাইল --- */
+        .top-bar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .bar-box {
+            background: #ffffff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-left: 5px solid var(--warning-color);
+        }
+
+        .bar-box label {
+            margin: 0;
+            font-size: 15px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .bar-box input[type="month"],
+        .bar-box input[type="text"] {
+            width: auto;
+            flex: 1;
+            padding: 7px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border: 2px solid var(--secondary-color);
+            color: var(--primary-color);
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 16px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: #bdc3c7;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .tab-btn.active {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* --- ২.৩ ফর্ম, বাটন, মোবাইল কোড ব্যাজ ও টেবিল স্টাইল --- */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        .phone-status-box {
+            margin-top: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .phone-code-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            letter-spacing: 0.3px;
+        }
+
+        .phone-valid {
+            border-color: #27ae60 !important;
+            background-color: #eafaf1 !important;
+        }
+
+        .phone-invalid {
+            border-color: #e74c3c !important;
+            background-color: #fdedec !important;
+        }
+
+        .badge-valid {
+            background: #d4efdf;
+            color: #196f3d;
+        }
+
+        .badge-invalid {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        .badge-neutral {
+            background: #eaeded;
+            color: #566573;
+        }
+
+        button.action-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        button.action-btn:hover {
+            opacity: 0.9;
+        }
+
+        .pdf-download-btn {
+            background: #2980b9;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13.5px;
+        }
+
+        .pdf-download-btn:hover {
+            opacity: 0.92;
+        }
+
+        .wa-pdf-share-btn {
+            background: #25D366;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13.5px;
+        }
+
+        .wa-pdf-share-btn:hover {
+            opacity: 0.92;
+        }
+
+        /* প্রিন্ট ও PDF হেডার (স্ক্রিনে লুকানো থাকবে, শুধু প্রিন্ট ও PDF-এ দেখাবে) */
+        .print-month-banner {
+            display: none;
+            text-align: center;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+
+        .print-month-banner h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #2c3e50;
+            letter-spacing: 0.5px;
+        }
+
+        .print-month-banner h3 {
+            margin: 4px 0 0 0;
+            font-size: 15px;
+            color: #0e6251;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        th,
+        td {
+            padding: 9px 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        th {
+            background: var(--primary-color);
+            color: white;
+            font-weight: bold;
+        }
+
+        tfoot tr.bill-total-row td {
+            background: #eef2f3;
+            color: #2c3e50;
+            font-weight: bold;
+            border-top: 2px solid var(--primary-color);
+            font-size: 12.5px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .print-only-col {
+            display: none;
+        }
+
+        .due-inline-input {
+            width: 78px;
+            padding: 4px 6px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #c0392b;
+            border: 1px solid #e6b0aa;
+            border-radius: 4px;
+            background: #fdedec;
+            text-align: right;
+        }
+
+        /* --- ২.৪ সিরিয়াল, দৈনিক ফিল্টার ও বাল্ক বক্স স্টাইল --- */
+        .serial-check-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .serial-check-cell input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .serial-badge {
+            background: #eef2f3;
+            color: var(--primary-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .daily-check-bar {
+            background: #fdfefe;
+            border: 1px solid #d5dbdb;
+            border-left: 5px solid var(--danger-color);
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .daily-filter-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip-btn {
+            background: #ecf0f1;
+            color: #2c3e50;
+            border: 1px solid #bdc3c7;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .filter-chip-btn.active {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+        }
+
+        .filter-chip-btn.missing-btn.active {
+            background: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        .filter-chip-btn.zero-btn.active {
+            background: var(--warning-color);
+            border-color: var(--warning-color);
+        }
+
+        .row-missing-highlight td {
+            background-color: #fdedec !important;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 10.5px;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+
+        .status-missing {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        .status-zero {
+            background: #fdebd0;
+            color: #9c640c;
+        }
+
+        .meal-col {
+            background-color: #e8f8f5 !important;
+            border: 1px solid #a3e4d7 !important;
+            text-align: center;
+            font-weight: bold;
+            color: #0e6251;
+        }
+
+        .breakfast-col {
+            background-color: #fef9e7 !important;
+            border: 1px solid #f9e79f !important;
+            text-align: center;
+            font-weight: bold;
+            color: #7d6608;
+        }
+
+        .egg-col {
+            background-color: #ebf5fb !important;
+            border: 1px solid #aed6f1 !important;
+            text-align: center;
+            font-weight: bold;
+            color: #1b4f72;
+        }
+
+        .bulk-box {
+            background: #eef2f3;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 15px;
+            align-items: flex-end;
+            border-left: 5px solid var(--secondary-color);
+        }
+
+        .bulk-field-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+            font-weight: bold;
+            font-size: 13.5px;
+            cursor: pointer;
+        }
+
+        .bulk-field-header input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .day-by-day-filter {
+            background: #eef2f3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            align-items: end;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .member-step-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .prev-member-btn {
+            background: #7f8c8d;
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .next-member-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .save-toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            z-index: 9999;
+            display: none;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        /* --- ২.৫ PDF ক্লোন কন্টেইনার ও প্রিন্ট স্টাইল --- */
+        .pdf-export-clone {
+            background: #ffffff !important;
+            color: #2c3e50 !important;
+            padding: 14px !important;
+            width: 1120px !important;
+            font-size: 11px !important;
+        }
+
+        .pdf-export-clone .no-print {
+            display: none !important;
+        }
+
+        .pdf-export-clone .print-month-banner {
+            display: block !important;
+        }
+
+        .pdf-export-clone .print-only-col {
+            display: table-cell !important;
+            min-width: 65px;
+            border: 1px solid #999 !important;
+        }
+
+        .pdf-export-clone .table-responsive {
+            overflow: visible !important;
+        }
+
+        .pdf-export-clone table {
+            width: 100% !important;
+            font-size: 10.5px !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+        }
+
+        .pdf-export-clone th,
+        .pdf-export-clone td {
+            padding: 5px 6px !important;
+            border: 1px solid #ccc !important;
+            white-space: nowrap;
+        }
+
+        .pdf-export-clone .due-inline-input {
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            width: 55px !important;
+            font-size: 10.5px !important;
+            color: #c0392b !important;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-month-banner {
+                display: block !important;
+            }
+
+            body.printing-statement #printModal,
+            body.printing-statement #printModal * {
+                visibility: visible;
+            }
+
+            body.printing-statement #printModal {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+            }
+
+            body.printing-statement .container,
+            body.printing-statement .container * {
+                visibility: hidden !important;
+                display: none !important;
+            }
+
+            body:not(.printing-statement) .container,
+            body:not(.printing-statement) .container .tab-content.active,
+            body:not(.printing-statement) .container .tab-content.active * {
+                visibility: visible;
+            }
+
+            .print-only-col {
+                display: table-cell !important;
+                min-width: 65px;
+                border: 1px solid #999 !important;
+            }
+
+            .table-responsive {
+                overflow: visible !important;
+            }
+
+            table {
+                width: 100% !important;
+                table-layout: auto !important;
+                font-size: 10px !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
+
+            /* প্রতি পেজের শুরুতে টেবিল হেডার দেখাবে */
+            thead {
+                display: table-header-group;
+            }
+
+            /* Total Row যেন প্রতি পেজে রিপিট না হয়ে শুধু শেষ পেজে একবারই প্রিন্ট হয় */
+            tfoot {
+                display: table-row-group !important;
+            }
+
+            /* পেজ ব্রেক হলে কোনো Row বা Total সারি মাঝখান দিয়ে যেন না কাটে */
+            tr,
+            tbody tr,
+            tfoot tr,
+            tfoot tr.bill-total-row {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            th,
+            td {
+                padding: 4px 5px !important;
+                border: 1px solid #ccc !important;
+                white-space: nowrap;
+            }
+
+            tfoot tr.bill-total-row td {
+                font-size: 10.5px !important;
+                padding: 5px !important;
+            }
+
+            .serial-badge {
+                padding: 1px 4px !important;
+                font-size: 9.5px !important;
+                border: 1px solid #bbb;
+            }
+
+            .due-inline-input {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                width: 52px !important;
+                font-size: 10px !important;
+                color: #c0392b !important;
+            }
+
+            body {
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .card {
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+
+            body:not(.printing-statement) .tab-content.active {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- =========================================================
+     ৩. HTML মার্কআপ সেকশন (পেইজের কাঠামো ও ৫টি ট্যাব)
+     ========================================================= -->
+<div id="saveToast" class="save-toast"></div>
+
+<div class="container">
+    <header class="no-print">
+        <h1>অফিস মেস ম্যানেজমেন্ট ড্যাশবোর্ড</h1>
+        <h2>BAY FISHING CORPORATION LTD</h2>
+        <p>পৃথক মিল ও নাস্তা রেট এবং ডে-বাই-ডে রিপোর্ট</p>
+        <p>Md Mustafa Kamal</p>
+    </header>
+
+    <!-- মাস সিলেক্টর ও গ্লোবাল সার্চ বার -->
+    <div class="top-bar-grid no-print">
+        <div class="bar-box">
+            <label for="selectedMonth">📅 মাস:</label>
+            <input type="month" id="selectedMonth" onchange="onMonthChange()">
+            <span style="font-size: 12px; color: #555;" id="activeMonthLabel"></span>
+        </div>
+        <div class="bar-box" style="border-left-color: var(--secondary-color);">
+            <label for="globalSearchInput">🔍 সদস্য খুঁজুন:</label>
+            <input type="text" id="globalSearchInput" placeholder="নাম বা পদবী লিখে খুঁজুন..." oninput="filterTablesBySearch()">
+        </div>
+    </div>
+
+    <!-- ট্যাব নেভিগেশন -->
+    <div class="tabs no-print">
+        <button type="button" class="tab-btn active" data-tab="dashboardTab" onclick="switchTab(event, 'dashboardTab')">ওভারভিউ ও বাজার</button>
+        <button type="button" class="tab-btn" data-tab="dailyEntryTab" onclick="switchTab(event, 'dailyEntryTab')">দৈনিক মিল ও এন্ট্রি</button>
+        <button type="button" class="tab-btn" data-tab="membersTab" onclick="switchTab(event, 'membersTab')">সদস্য তালিকা ও প্রোফাইল</button>
+        <button type="button" class="tab-btn" data-tab="monthlyBillTab" onclick="switchTab(event, 'monthlyBillTab')">মাসিক বিল ও হিসাব</button>
+        <button type="button" class="tab-btn" data-tab="dayByDayTab" onclick="switchTab(event, 'dayByDayTab')">📆 ডে-বাই-ডে রিপোর্ট</button>
+    </div>
+
+    <!-- ট্যাব ১: ওভারভিউ ও বাজার -->
+    <div id="dashboardTab" class="tab-content active">
+        <div class="card-grid">
+            <div class="card" style="border-left: 4px solid #1abc9c;">
+                <h3>মূল বাজার খরচ (মিল)</h3>
+                <p id="totalMainBazarDisplay" style="font-size: 20px; font-weight: bold; color: var(--secondary-color);">৳ ০</p>
+            </div>
+            <div class="card" style="border-left: 4px solid #e67e22;">
+                <h3>নাস্তার বাজার খরচ</h3>
+                <p id="totalBreakfastBazarDisplay" style="font-size: 20px; font-weight: bold; color: var(--warning-color);">৳ ০</p>
+            </div>
+            <div class="card" style="border-left: 4px solid #2c3e50;">
+                <h3>মোট সদস্য</h3>
+                <p id="totalMemberCount" style="font-size: 20px; font-weight: bold; color: var(--primary-color);">০ জন</p>
+            </div>
+            <div class="card" style="border-left: 4px solid #f39c12;">
+                <h3>ডিমের ফিক্সড রেট</h3>
+                <div style="display: flex; gap: 5px; margin-top: 5px;">
+                    <input type="number" id="currentEggRate" value="12" style="padding: 4px;">
+                    <button type="button" onclick="updateEggRate()" style="background: var(--primary-color); color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer;">সেভ</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <h3 id="bazarFormTitle" style="margin: 0;">নতুন বাজার এন্ট্রি</h3>
+                <button type="button" onclick="downloadCurrentPagePDF('Overview_Bazar')" class="pdf-download-btn no-print">📥 PDF ডাউনলোড করুন</button>
+            </div>
+            <br>
+            <form onsubmit="saveBazar(event)">
+                <input type="hidden" id="editingBazarDate" value="">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>তারিখ</label>
+                        <input type="date" id="bazarDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>দুপুর/রাতের মূল বাজার (টাকা)</label>
+                        <input type="number" id="mainBazar" placeholder="যেমন: ২৫০০" required>
+                    </div>
+                    <div class="form-group">
+                        <label>সকালের নাস্তার বাজার (টাকা)</label>
+                        <input type="number" id="breakfastBazar" placeholder="যেমন: ৮০০" required>
+                    </div>
+                </div>
+                <button type="submit" id="bazarSubmitBtn" class="action-btn">বাজার এন্ট্রি সেভ করুন</button>
+                <button type="button" id="cancelBazarEditBtn" onclick="resetBazarForm()" style="background: #95a5a6; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-top: 10px; display: none;">এডিট বাতিল করুন</button>
+            </form>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <h3>নির্বাচিত মাসের বাজারের তালিকা (তারিখ অনুযায়ী)</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>তারিখ</th>
+                            <th>দুপুর/রাতের বাজার (৳)</th>
+                            <th>সকালের নাস্তার বাজার (৳)</th>
+                            <th>মোট বাজার (৳)</th>
+                            <th>অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bazarListTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ট্যাব ২: দৈনিক মিল ও এন্ট্রি -->
+    <div id="dailyEntryTab" class="tab-content">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3 style="margin: 0;">তারিখ অনুযায়ী দৈনিক উপস্থিতি ও মিল এন্ট্রি</h3>
+                    <p style="color: #555; font-size: 13px; margin: 4px 0 0 0;">বাল্ক আপডেটে যে বেলা আপডেট করতে চান শুধু সেই ঘরের চেকবক্সে টিক দিন—বাকি ঘরের আগের ডাটা একদম ঠিক থাকবে।</p>
+                </div>
+                <button type="button" onclick="downloadCurrentPagePDF('Daily_Meal_Entry')" class="pdf-download-btn no-print">📥 PDF ডাউনলোড করুন</button>
+            </div>
+            <br>
+            <div class="form-group" style="max-width: 300px;">
+                <label>তারিখ সিলেক্ট করুন</label>
+                <input type="date" id="dailyAttendanceDate" onchange="loadDailyAttendance()">
+            </div>
+
+            <div class="daily-check-bar">
+                <div style="font-size: 13px; font-weight: bold; color: #2c3e50;">
+                    <span>ডাটা ফাঁকা আছে: <strong id="missingCountBadge" style="color: #c0392b;">০ জন</strong></span>
+                    <span style="margin-left: 12px;">আজ কিছুই খাননি (০): <strong id="zeroMealCountBadge" style="color: #b9770e;">০ জন</strong></span>
+                </div>
+                <div class="daily-filter-btns">
+                    <button type="button" id="filterAllBtn" class="filter-chip-btn active" onclick="setDailyFilter('all')">সবাই</button>
+                    <button type="button" id="filterMissingBtn" class="filter-chip-btn missing-btn" onclick="setDailyFilter('missing')">⚠️ ডাটা ফাঁকা (তোলা হয়নি)</button>
+                    <button type="button" id="filterZeroBtn" class="filter-chip-btn zero-btn" onclick="setDailyFilter('zero')">🍽️ আজ খাননি (০)</button>
+                    <button type="button" class="filter-chip-btn" onclick="selectVisibleMissingRows()" style="background:#e8f8f5; border-color:#1abc9c; color:#0e6251;">☑️ দৃশ্যমানদের টিক দিন</button>
+                </div>
+            </div>
+
+            <div class="bulk-box">
+                <div>
+                    <label class="bulk-field-header" style="color:#0e6251;">
+                        <input type="checkbox" id="bulkEnableMeal" checked>
+                        <span>মিল আপডেট (সংখ্যা):</span>
+                    </label>
+                    <input type="number" id="bulkMealValue" value="2" min="0" step="1">
+                </div>
+                <div>
+                    <label class="bulk-field-header" style="color:#7d6608;">
+                        <input type="checkbox" id="bulkEnableBreakfast">
+                        <span>নাস্তা আপডেট (সংখ্যা):</span>
+                    </label>
+                    <input type="number" id="bulkBreakfastValue" value="1" min="0" step="1">
+                </div>
+                <div>
+                    <label class="bulk-field-header" style="color:#1b4f72;">
+                        <input type="checkbox" id="bulkEnableEgg">
+                        <span>অতিরিক্ত ডিম আপডেট (টি):</span>
+                    </label>
+                    <input type="number" id="bulkEggValue" value="0" min="0" step="1">
+                </div>
+                <div>
+                    <button type="button" onclick="applyBulkUpdate()" style="background: var(--primary-color); color: white; border: none; padding: 9px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%;">টিক দেওয়া মেম্বারদের আপডেট করুন</button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 85px;"><span class="serial-check-cell"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)"><span>আইডি</span></span></th>
+                            <th>সদস্যের নাম</th>
+                            <th>পদবী</th>
+                            <th style="background-color: #16a085;">মিল</th>
+                            <th style="background-color: #d4ac0d;">নাস্তা</th>
+                            <th style="background-color: #2980b9;">অতিরিক্ত ডিম</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody"></tbody>
+                    <tfoot>
+                        <tr style="background: #eef2f3; font-weight: bold;">
+                            <td colspan="3" style="text-align: right;">আজকের মোট (Total):</td>
+                            <td id="dailyTotalMeal" style="text-align: center; color: #0e6251; font-size: 14px;">০ টি</td>
+                            <td id="dailyTotalBreakfast" style="text-align: center; color: #7d6608; font-size: 14px;">০ টি</td>
+                            <td id="dailyTotalEgg" style="text-align: center; color: #1b4f72; font-size: 14px;">০ টি</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <br>
+            <button type="button" class="action-btn" onclick="saveAttendance()">আজকের সম্পূর্ণ এন্ট্রি সেভ বা আপডেট করুন</button>
+        </div>
+    </div>
+
+    <!-- ট্যাব ৩: সদস্য তালিকা ও প্রোফাইল -->
+    <div id="membersTab" class="tab-content">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <h3 id="formTitle" style="margin: 0;">নতুন সদস্য যোগ করুন</h3>
+                <button type="button" onclick="downloadCurrentPagePDF('Members_List')" class="pdf-download-btn no-print">📥 PDF ডাউনলোড করুন</button>
+            </div>
+            <br>
+            <form onsubmit="saveMember(event)">
+                <input type="hidden" id="editingMemberKey" value="">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>আইডি / সিরিয়াল নম্বর</label>
+                        <input type="number" id="memberSerialNo" placeholder="যেমন: 1" min="1" step="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>সদস্যের নাম</label>
+                        <input type="text" id="memberName" placeholder="নাম লিখুন" required>
+                    </div>
+                    <div class="form-group">
+                        <label>পদবী</label>
+                        <input type="text" id="memberDesignation" placeholder="পদবী লিখুন" required>
+                    </div>
+                    <div class="form-group">
+                        <label>মোবাইল নম্বর</label>
+                        <input type="text" id="memberPhone" placeholder="যেমন: 01711223344" oninput="validateAndCodePhone()">
+                        <div id="phoneValidationBox" class="phone-status-box">
+                            <span id="phoneUniqueCodeBadge" class="phone-code-badge badge-neutral">কোড: --</span>
+                            <span id="phoneValidationMsg" style="color:#566573;">১১ ডিজিটের মোবাইল নম্বর লিখুন</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" id="formSubmitBtn" class="action-btn">সদস্য যুক্ত করুন</button>
+                <button type="button" id="cancelEditBtn" onclick="resetMemberForm()" style="background: #95a5a6; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-top: 10px; display: none;">এডিট বাতিল করুন</button>
+            </form>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <h3 style="margin: 0;">সকল সদস্যের তালিকা (আইডি/সিরিয়াল অনুযায়ী সাজানো)</h3>
+                <button type="button" onclick="reserialMembers()" style="background: #2980b9; color: white; border: none; padding: 7px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13px;">🔄 রি-সিরিয়াল করুন (1, 2, 3...)</button>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>আইডি</th>
+                            <th>নাম</th>
+                            <th>পদবী</th>
+                            <th>মোবাইল ও কোড</th>
+                            <th>অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="memberListTable">
+                        <tr><td colspan="5" style="text-align:center;">ডাটা লোড হচ্ছে...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ট্যাব ৪: মাসিক বিল ও হিসাব -->
+    <div id="monthlyBillTab" class="tab-content">
+        <div class="card">
+            <!-- প্রিন্ট ও PDF-এ শুধু কোম্পানির নাম ও ইংরেজি মাসের নাম (যেমন: NOVEMBER 2026) দেখাবে -->
+            <div class="print-month-banner">
+                <h2>BAY FISHING CORPORATION LTD</h2>
+                <h3 id="printBillMonthHeading">NOVEMBER 2026</h3>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div class="no-print">
+                    <h3>নির্বাচিত মাসের বিল ও পৃথক রেট হিসাব</h3>
+                    <p style="margin: 0;">মিল ও নাস্তার আলাদা রেট অনুযায়ী প্রতিটি সদস্যের হিসাব নিচে দেখানো হলো (বকেয়া ঘরে সরাসরি লিখে এডিট করা যাবে):</p>
+                </div>
+                <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="downloadCurrentPagePDF('Monthly_Bill_Report')" class="pdf-download-btn">📥 PDF ডাউনলোড করুন</button>
+                    <button type="button" onclick="shareBillPdfOnWhatsApp()" class="wa-pdf-share-btn">📤 PDF তৈরি করে WhatsApp-এ পাঠান</button>
+                    <button type="button" onclick="printAllMonthlyBills()" style="background: #e74c3c; color: white; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13.5px;">🖨️ সবার বিল প্রিন্ট করুন</button>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px; align-items: center; margin: 15px 0; flex-wrap: wrap;">
+                <button type="button" class="action-btn no-print" onclick="calculateMonthlyBill()" style="width: auto;">হিসাব রিফ্রেশ করুন</button>
+                <div style="background: #e8f8f5; border: 1px solid #1abc9c; padding: 8px 12px; border-radius: 6px; font-weight: bold; color: #0e6251; font-size: 13px;">
+                    মিল রেট (Meal Rate): <span id="calculatedMealRateDisplay" style="font-size: 16px; color: #d35400;">৳ ০.০০</span>
+                </div>
+                <div style="background: #fef9e7; border: 1px solid #f1c40f; padding: 8px 12px; border-radius: 6px; font-weight: bold; color: #7d6608; font-size: 13px;">
+                    নাস্তা রেট (Breakfast Rate): <span id="calculatedBreakfastRateDisplay" style="font-size: 16px; color: #d35400;">৳ ০.০০</span>
+                </div>
+            </div>
+
+            <div style="background: #fdfefe; border: 2px dashed #2c3e50; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 15px; text-align: center;">
+                <div>
+                    <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট মূল বাজার</span>
+                    <strong id="summaryMainBazarTotal" style="font-size: 16px; color: #2c3e50;">৳ ০.০০</strong>
+                </div>
+                <div>
+                    <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট নাস্তা বাজার</span>
+                    <strong id="summaryBreakfastBazarTotal" style="font-size: 16px; color: #e67e22;">৳ ০.০০</strong>
+                </div>
+                <div>
+                    <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট ডিমের বিল</span>
+                    <strong id="summaryEggTotal" style="font-size: 16px; color: #2980b9;">৳ ০.০০</strong>
+                </div>
+                <div>
+                    <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট বকেয়া বিল</span>
+                    <strong id="summaryDueTotal" style="font-size: 16px; color: #e74c3c;">৳ ০.০০</strong>
+                </div>
+                <div style="background: #ebf5fb; padding: 5px 12px; border-radius: 6px;">
+                    <span style="font-size: 12px; color: #1b4f72; display: block;">অ্যাডমিন মোট ক্যাশ পাবেন</span>
+                    <strong id="summaryGrandTotal" style="font-size: 18px; color: #27ae60;">৳ ০.০০</strong>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 55px;">আইডি</th>
+                            <th>সদস্যের নাম</th>
+                            <th>পদবী</th>
+                            <th style="background-color: #16a085;">মিল</th>
+                            <th style="background-color: #d4ac0d;">নাস্তা</th>
+                            <th style="background-color: #2980b9;">ডিম (টি)</th>
+                            <th>বাজার বিল (৳)</th>
+                            <th>নাস্তা বিল (৳)</th>
+                            <th>ডিম বিল (৳)</th>
+                            <th style="background-color: #e74c3c; color: white;">বকেয়া (৳)</th>
+                            <th>মোট প্রদেয় (৳)</th>
+                            <th class="print-only-col">জমা/Paid</th>
+                            <th class="no-print">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthlyBillTableBody"></tbody>
+                    <tfoot>
+                        <tr class="bill-total-row">
+                            <td colspan="3" style="text-align: right;">সর্বমোট (Total):</td>
+                            <td id="billFooterTotalMeal" style="text-align: center; color: #0e6251; background-color: #e8f8f5;">০</td>
+                            <td id="billFooterTotalBreakfast" style="text-align: center; color: #7d6608; background-color: #fef9e7;">০</td>
+                            <td id="billFooterTotalEgg" style="text-align: center; color: #1b4f72; background-color: #ebf5fb;">০</td>
+                            <td id="billFooterTotalBazarBill">৳ ০.০০</td>
+                            <td id="billFooterTotalBreakfastBill">৳ ০.০০</td>
+                            <td id="billFooterTotalEggBill">৳ ০.০০</td>
+                            <td id="billFooterTotalDue" style="color: #e74c3c;">৳ ০.০০</td>
+                            <td id="billFooterGrandTotal" style="color: #c0392b; font-size: 13.5px;">৳ ০.০০</td>
+                            <td class="print-only-col"></td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ট্যাব ৫: ডে-বাই-ডে রিপোর্ট -->
+    <div id="dayByDayTab" class="tab-content">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3>সদস্যের মাসিক ডে-বাই-ডে খাওয়ার বিস্তারিত</h3>
+                    <p style="margin: 0; font-size: 13px; color: #555;">মাস ও সদস্য সিলেক্ট করে ওই সদস্য পুরো মাসের কোন দিন কোন বেলা খেয়েছেন তা দেখুন।</p>
+                </div>
+                <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="downloadCurrentPagePDF('Day_By_Day_Report')" class="pdf-download-btn">📥 PDF ডাউনলোড করুন</button>
+                    <button type="button" onclick="printAllMonthlyBills()" style="background: #e74c3c; color: white; border: none; padding: 9px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13px;">🖨️ প্রিন্ট করুন</button>
+                </div>
+            </div>
+
+            <div class="day-by-day-filter no-print">
+                <div>
+                    <label for="dbdMemberSelect">সদস্য সিলেক্ট করুন:</label>
+                    <select id="dbdMemberSelect" onchange="renderDayByDayReport()">
+                        <option value="">-- সদস্য বেছে নিন --</option>
+                    </select>
+                </div>
+                <div class="member-step-btns">
+                    <button type="button" class="prev-member-btn" onclick="stepDayByDayMember(-1)">⬅ আগের সদস্য</button>
+                    <button type="button" class="next-member-btn" onclick="stepDayByDayMember(1)">পরের সদস্য ➡</button>
+                </div>
+            </div>
+
+            <div id="dbdMemberInfoBox" style="background: #f8f9fa; border: 1px solid #dee2e6; padding: 12px 15px; border-radius: 6px; margin-bottom: 15px; display: none;">
+                <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-weight: bold; color: #2c3e50;">
+                    <span id="dbdInfoName"></span>
+                    <span id="dbdInfoMonth"></span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>তারিখ</th>
+                            <th>বার</th>
+                            <th style="background-color: #16a085; text-align: center;">মিল (দুপুর/রাত)</th>
+                            <th style="background-color: #d4ac0d; text-align: center;">সকালের নাস্তা</th>
+                            <th style="background-color: #2980b9; text-align: center;">অতিরিক্ত ডিম</th>
+                            <th>অবস্থা</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dbdTableBody">
+                        <tr><td colspan="6" style="text-align:center; padding: 20px;">মাস ও সদস্য সিলেক্ট করুন।</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="dbdSummaryBox" style="margin-top: 20px; background: #fdfefe; border: 2px dashed #1abc9c; padding: 15px; border-radius: 8px; display: none;">
+                <h4 style="margin-top: 0; color: var(--primary-color);">নির্বাচিত মাসের সারসংক্ষেপ:</h4>
+                <div id="dbdSummaryContent" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-weight: bold; font-size: 14px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- আলাদা মেম্বার স্টেটমেন্ট প্রিন্ট মোডাল -->
+<div id="printModal" style="display:none; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif;">
+    <div style="text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; margin-bottom: 15px;">
+        <h2>অফিস মেস ম্যানেজমেন্ট</h2>
+        <h3 id="statementMonthTitle">সদস্যের মাসিক মিল ও বিল স্টেটমেন্ট</h3>
+    </div>
+    <div id="statementDetails" style="margin-bottom: 15px; font-size: 15px; font-weight: bold; color: #2c3e50;"></div>
+    <table border="1" style="width:100%; border-collapse: collapse; font-size: 13px;">
+        <thead>
+            <tr style="background: #2c3e50; color: white;">
+                <th style="padding: 8px;">তারিখ</th>
+                <th style="padding: 8px; text-align: center;">মিল</th>
+                <th style="padding: 8px; text-align: center;">নাস্তা</th>
+                <th style="padding: 8px; text-align: center;">অতিরিক্ত ডিম</th>
+            </tr>
+        </thead>
+        <tbody id="statementTableBody"></tbody>
+    </table>
+    <div id="statementSummary" style="margin-top: 15px; font-size: 15px; font-weight: bold; background: #f4f7f6; padding: 15px; border-radius: 5px; color: #2c3e50;"></div>
+    <div class="no-print" style="margin-top: 20px; text-align: center;">
+        <button type="button" onclick="window.print()" style="background: #27ae60; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; margin-right: 10px;">প্রিন্ট করুন</button>
+        <button type="button" onclick="closePrintModal()" style="background: #7f8c8d; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer;">বন্ধ করুন</button>
+    </div>
+</div>
+
+<!-- =========================================================
+     ৪. JAVASCRIPT লজিক সেকশন (ক্যাশ, Firebase, হিসাব ও Row-Safe PDF)
+     ========================================================= -->
+<script>
+    /* ---------------------------------------------------------
+       ৪.১ Firebase কনফিগারেশন ও লোকাল ক্যাশ হেল্পার
+       --------------------------------------------------------- */
+    const firebaseConfig = {
+        apiKey: "AIzaSyC8XsHNtHR8qANHFwQXovrOS24iJlKLgtk",
+        authDomain: "bfcl-mess-2026.firebaseapp.com",
+        databaseURL: "https://bfcl-mess-2026-default-rtdb.firebaseio.com",
+        projectId: "bfcl-mess-2026",
+        storageBucket: "bfcl-mess-2026.firebasestorage.app",
+        messagingSenderId: "222925251371",
+        appId: "1:222925251371:web:fb111f2848c91f340ddb6e",
+        measurementId: "G-5Y7KN1WRHV"
+    };
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    const CACHE_PREFIX = 'bfcl_mess_2026_cache_';
+    let membersCache = {};
+    let bazarCache = {};
+    let attendanceCache = {};
+    let eggRateCache = 12;
+    let dailyFilterMode = 'all';
+    let renderDebounceTimer = null;
+    let localSaveTimers = {};
+    let dueSyncTimers = {};
+    let toastTimer = null;
+
+    function showToast(message, durationMs = 2800) {
+        const toast = document.getElementById('saveToast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.style.display = 'block';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.style.display = 'none';
+        }, durationMs);
+    }
+
+    function readLocalCache(key, fallback) {
+        try {
+            const raw = localStorage.getItem(CACHE_PREFIX + key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+            return fallback;
+        }
+    }
+
+    function writeLocalCache(key, value) {
+        if (localSaveTimers[key]) clearTimeout(localSaveTimers[key]);
+        localSaveTimers[key] = setTimeout(() => {
+            const runWrite = () => {
+                try {
+                    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
+                } catch (_) {}
+            };
+            if (typeof requestIdleCallback === 'function') {
+                requestIdleCallback(runWrite, { timeout: 600 });
+            } else {
+                setTimeout(runWrite, 0);
+            }
+        }, 120);
+    }
+
+    /* ---------------------------------------------------------
+       ৪.২ পেজ শুরু, মাস পরিবর্তন, ট্যাব ও রিয়েল-টাইম সিঙ্ক
+       --------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+
+        const monthInput = document.getElementById('selectedMonth');
+        if (monthInput && !monthInput.value) monthInput.value = `${yyyy}-${mm}`;
+
+        const bazarDateInput = document.getElementById('bazarDate');
+        if (bazarDateInput && !bazarDateInput.value) bazarDateInput.value = `${yyyy}-${mm}-${dd}`;
+
+        const dailyDateInput = document.getElementById('dailyAttendanceDate');
+        if (dailyDateInput && !dailyDateInput.value) dailyDateInput.value = `${yyyy}-${mm}-${dd}`;
+
+        eggRateCache = Number(readLocalCache('eggRate', 12)) || 12;
+        membersCache = readLocalCache('members', {});
+        bazarCache = readLocalCache('bazar', {});
+        attendanceCache = readLocalCache('attendance', {});
+
+        const eggInput = document.getElementById('currentEggRate');
+        if (eggInput) eggInput.value = eggRateCache;
+
+        updateActiveMonthLabel();
+        validateAndCodePhone();
+        scheduleFullRender();
+        attachRealtimeListeners();
+    });
+
+    function scheduleFullRender() {
+        if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
+        renderDebounceTimer = setTimeout(() => {
+            const countEl = document.getElementById('totalMemberCount');
+            if (countEl) countEl.textContent = `${Object.keys(membersCache).length} জন`;
+
+            setNextMemberSerialDefault();
+            renderBazarTable();
+            renderMembersTable();
+            populateDayByDayMemberSelect();
+            loadDailyAttendance();
+            calculateMonthlyBill();
+            renderDayByDayReport();
+        }, 30);
+    }
+
+    function getSelectedMonth() {
+        const val = document.getElementById('selectedMonth').value;
+        if (val) return val;
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getEnglishMonthYear(yyyyMm) {
+        const parts = String(yyyyMm || '').split('-');
+        const months = [
+            'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+            'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+        ];
+        const y = parts[0] || '';
+        const mIdx = (Number(parts[1]) || 1) - 1;
+        return `${months[mIdx] || 'MONTH'} ${y}`.trim();
+    }
+
+    function updateActiveMonthLabel() {
+        const m = getSelectedMonth();
+        const engMonth = getEnglishMonthYear(m);
+        const label = document.getElementById('activeMonthLabel');
+        if (label) label.textContent = `সক্রিয় মাস: ${engMonth}`;
+        const printHeading = document.getElementById('printBillMonthHeading');
+        if (printHeading) printHeading.textContent = `${engMonth} - MONTHLY MESS BILL`;
+    }
+
+    function onMonthChange() {
+        updateActiveMonthLabel();
+        const m = getSelectedMonth();
+        const dailyDate = document.getElementById('dailyAttendanceDate');
+        if (dailyDate && !dailyDate.value.startsWith(m)) {
+            dailyDate.value = `${m}-01`;
+        }
+        renderBazarTable();
+        loadDailyAttendance();
+        calculateMonthlyBill();
+        renderDayByDayReport();
+    }
+
+    function switchTab(event, tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+        const targetTab = document.getElementById(tabId);
+        if (targetTab) targetTab.classList.add('active');
+        if (event && event.currentTarget) event.currentTarget.classList.add('active');
+
+        if (tabId === 'dailyEntryTab') loadDailyAttendance();
+        if (tabId === 'membersTab') {
+            setNextMemberSerialDefault();
+            validateAndCodePhone();
+        }
+        if (tabId === 'monthlyBillTab') calculateMonthlyBill();
+        if (tabId === 'dayByDayTab') {
+            populateDayByDayMemberSelect();
+            renderDayByDayReport();
+        }
+    }
+
+    function attachRealtimeListeners() {
+        db.ref('settings/eggRate').on('value', snap => {
+            eggRateCache = snap.exists() ? (Number(snap.val()) || 12) : 12;
+            writeLocalCache('eggRate', eggRateCache);
+            const input = document.getElementById('currentEggRate');
+            if (input && document.activeElement !== input) input.value = eggRateCache;
+            calculateMonthlyBill();
+        });
+
+        db.ref('members').on('value', snap => {
+            membersCache = snap.exists() ? snap.val() : {};
+            writeLocalCache('members', membersCache);
+            scheduleFullRender();
+        });
+
+        db.ref('bazar').on('value', snap => {
+            bazarCache = snap.exists() ? snap.val() : {};
+            writeLocalCache('bazar', bazarCache);
+            scheduleFullRender();
+        });
+
+        db.ref('attendance').on('value', snap => {
+            attendanceCache = snap.exists() ? snap.val() : {};
+            writeLocalCache('attendance', attendanceCache);
+            scheduleFullRender();
+        });
+    }
+
+    function updateEggRate() {
+        const val = Number(document.getElementById('currentEggRate').value);
+        if (isNaN(val) || val < 0) return showToast('সঠিক ডিমের রেট লিখুন।');
+        eggRateCache = val;
+        writeLocalCache('eggRate', eggRateCache);
+        calculateMonthlyBill();
+        showToast('ডিমের রেট সেভ হয়েছে।');
+        db.ref('settings/eggRate').set(val).catch(() => {});
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৩ বাজার ম্যানেজমেন্ট ফাংশনসমূহ
+       --------------------------------------------------------- */
+    function saveBazar(e) {
+        e.preventDefault();
+        const dateVal = document.getElementById('bazarDate').value;
+        const mainVal = Number(document.getElementById('mainBazar').value) || 0;
+        const breakfastVal = Number(document.getElementById('breakfastBazar').value) || 0;
+        if (!dateVal) return showToast('তারিখ দিন।');
+
+        const payload = { date: dateVal, mainBazar: mainVal, breakfastBazar: breakfastVal };
+        bazarCache[dateVal] = payload;
+        writeLocalCache('bazar', bazarCache);
+        resetBazarForm();
+        renderBazarTable();
+        calculateMonthlyBill();
+        showToast(`${dateVal} তারিখের বাজার সেভ হয়েছে।`);
+
+        db.ref(`bazar/${dateVal}`).update(payload).catch(() => {});
+    }
+
+    function editBazar(dateKey) {
+        const item = bazarCache[dateKey];
+        if (!item) return;
+        document.getElementById('bazarDate').value = dateKey;
+        document.getElementById('mainBazar').value = item.mainBazar || 0;
+        document.getElementById('breakfastBazar').value = item.breakfastBazar || 0;
+        document.getElementById('bazarFormTitle').textContent = `বাজার এডিট (${dateKey})`;
+        document.getElementById('bazarSubmitBtn').textContent = 'আপডেট সেভ করুন';
+        document.getElementById('cancelBazarEditBtn').style.display = 'inline-block';
+    }
+
+    function deleteBazar(dateKey) {
+        if (!confirm(`${dateKey} তারিখের বাজার এন্ট্রি মুছে ফেলতে চান?`)) return;
+        delete bazarCache[dateKey];
+        writeLocalCache('bazar', bazarCache);
+        renderBazarTable();
+        calculateMonthlyBill();
+        showToast(`${dateKey} তারিখের বাজার মুছে ফেলা হয়েছে।`);
+        db.ref(`bazar/${dateKey}`).remove().catch(() => {});
+    }
+
+    function resetBazarForm() {
+        document.getElementById('editingBazarDate').value = '';
+        document.getElementById('mainBazar').value = '';
+        document.getElementById('breakfastBazar').value = '';
+        document.getElementById('bazarFormTitle').textContent = 'নতুন বাজার এন্ট্রি';
+        document.getElementById('bazarSubmitBtn').textContent = 'বাজার এন্ট্রি সেভ করুন';
+        document.getElementById('cancelBazarEditBtn').style.display = 'none';
+    }
+
+    function renderBazarTable() {
+        const m = getSelectedMonth();
+        const tbody = document.getElementById('bazarListTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        let totalMain = 0;
+        let totalBreakfast = 0;
+
+        const dates = Object.keys(bazarCache)
+            .filter(d => d.startsWith(m))
+            .sort();
+
+        dates.forEach(d => {
+            const rowData = bazarCache[d];
+            const mainB = Number(rowData.mainBazar) || 0;
+            const breakB = Number(rowData.breakfastBazar) || 0;
+            totalMain += mainB;
+            totalBreakfast += breakB;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${d}</td>
+                <td>৳ ${mainB.toLocaleString()}</td>
+                <td>৳ ${breakB.toLocaleString()}</td>
+                <td><strong>৳ ${(mainB + breakB).toLocaleString()}</strong></td>
+                <td>
+                    <button type="button" onclick="editBazar('${d}')" style="padding:4px 8px; cursor:pointer;">এডিট</button>
+                    <button type="button" onclick="deleteBazar('${d}')" style="padding:4px 8px; background:#e74c3c; color:white; border:none; border-radius:3px; cursor:pointer;">ডিলিট</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        if (dates.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">এই মাসে কোনো বাজার এন্ট্রি নেই।</td></tr>`;
+        }
+
+        document.getElementById('totalMainBazarDisplay').textContent = `৳ ${totalMain.toLocaleString()}`;
+        document.getElementById('totalBreakfastBazarDisplay').textContent = `৳ ${totalBreakfast.toLocaleString()}`;
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৪ মোবাইল নম্বর ভ্যালিডেশন ও ইউনিক কোড জেনারেটর
+       --------------------------------------------------------- */
+    function analyzePhoneNumber(rawPhone) {
+        const trimmed = String(rawPhone || '').trim();
+        if (!trimmed) {
+            return {
+                state: 'empty',
+                isValid: true,
+                normalized: '',
+                uniqueCode: 'NO-NUM',
+                message: 'নম্বর খালি আছে (ঐচ্ছিক)'
+            };
+        }
+
+        let digits = trimmed.replace(/[^0-9]/g, '');
+        if (digits.startsWith('880') && digits.length === 13) {
+            digits = digits.slice(2);
+        }
+
+        const operatorMap = {
+            '013': 'GP',
+            '017': 'GP',
+            '014': 'BL',
+            '019': 'BL',
+            '018': 'RB',
+            '016': 'AT',
+            '015': 'TT'
+        };
+
+        const prefix3 = digits.slice(0, 3);
+        const opTag = operatorMap[prefix3] || 'UNK';
+
+        let hash = 0;
+        for (let i = 0; i < digits.length; i++) {
+            hash = ((hash << 5) - hash) + digits.charCodeAt(i);
+            hash |= 0;
+        }
+        const checkSum = Math.abs(hash % 90 + 10);
+
+        if (/^01[3-9][0-9]{8}$/.test(digits)) {
+            return {
+                state: 'valid',
+                isValid: true,
+                normalized: digits,
+                uniqueCode: `OK-${opTag}-${digits.slice(-4)}-${checkSum}`,
+                message: `সঠিক নম্বর (${opTag})`
+            };
+        }
+
+        let reason = '১১ ডিজিট হতে হবে';
+        if (digits.length > 0 && !digits.startsWith('01')) {
+            reason = '01 দিয়ে শুরু হতে হবে';
+        } else if (digits.length >= 3 && !operatorMap[prefix3]) {
+            reason = `${prefix3} অপারেটর কোড সঠিক নয়`;
+        } else if (digits.length > 11) {
+            reason = `${digits.length} ডিজিট (বেশি হয়ে গেছে)`;
+        } else if (digits.length > 0 && digits.length < 11) {
+            reason = `${digits.length}/11 ডিজিট (অসম্পূর্ণ)`;
+        }
+
+        return {
+            state: 'invalid',
+            isValid: false,
+            normalized: digits,
+            uniqueCode: `ERR-${digits.slice(0, 4) || 'BAD'}-${checkSum}`,
+            message: `ভুল নম্বর: ${reason}`
+        };
+    }
+
+    function validateAndCodePhone() {
+        const input = document.getElementById('memberPhone');
+        const badge = document.getElementById('phoneUniqueCodeBadge');
+        const msg = document.getElementById('phoneValidationMsg');
+        if (!input || !badge || !msg) return;
+
+        const info = analyzePhoneNumber(input.value);
+        input.classList.remove('phone-valid', 'phone-invalid');
+        badge.classList.remove('badge-valid', 'badge-invalid', 'badge-neutral');
+
+        if (info.state === 'valid') {
+            input.classList.add('phone-valid');
+            badge.classList.add('badge-valid');
+            badge.textContent = `কোড: ${info.uniqueCode}`;
+            msg.textContent = info.message;
+            msg.style.color = '#196f3d';
+        } else if (info.state === 'invalid') {
+            input.classList.add('phone-invalid');
+            badge.classList.add('badge-invalid');
+            badge.textContent = `কোড: ${info.uniqueCode}`;
+            msg.textContent = info.message;
+            msg.style.color = '#922b21';
+        } else {
+            badge.classList.add('badge-neutral');
+            badge.textContent = 'কোড: --';
+            msg.textContent = info.message;
+            msg.style.color = '#566573';
+        }
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৫ সদস্য প্রোফাইল, আইডি/সিরিয়াল ও রি-সিরিয়াল ফাংশনসমূহ
+       --------------------------------------------------------- */
+    function getSortedMemberEntries() {
+        return Object.entries(membersCache).sort((a, b) => {
+            const keyA = a[0], valA = a[1] || {};
+            const keyB = b[0], valB = b[1] || {};
+            const hasSerialA = valA.serialNo !== undefined && valA.serialNo !== null && valA.serialNo !== '';
+            const hasSerialB = valB.serialNo !== undefined && valB.serialNo !== null && valB.serialNo !== '';
+            const numA = hasSerialA ? Number(valA.serialNo) : Number.MAX_SAFE_INTEGER;
+            const numB = hasSerialB ? Number(valB.serialNo) : Number.MAX_SAFE_INTEGER;
+
+            if (numA !== numB) return numA - numB;
+            return String(valA.name || '').localeCompare(String(valB.name || ''), 'bn') || keyA.localeCompare(keyB);
+        });
+    }
+
+    function getMemberDisplayId(memberObj, index) {
+        if (memberObj && memberObj.serialNo !== undefined && memberObj.serialNo !== null && memberObj.serialNo !== '') {
+            return Number(memberObj.serialNo);
+        }
+        return index + 1;
+    }
+
+    function setNextMemberSerialDefault() {
+        const editingKey = document.getElementById('editingMemberKey')?.value;
+        const serialInput = document.getElementById('memberSerialNo');
+        if (editingKey || !serialInput) return;
+
+        let maxSerial = 0;
+        Object.values(membersCache).forEach(m => {
+            const n = Number(m.serialNo) || 0;
+            if (n > maxSerial) maxSerial = n;
+        });
+        serialInput.value = Math.max(maxSerial + 1, Object.keys(membersCache).length + 1);
+    }
+
+    function saveMember(e) {
+        e.preventDefault();
+        const key = document.getElementById('editingMemberKey').value;
+        const serialNo = Number(document.getElementById('memberSerialNo').value);
+        const name = document.getElementById('memberName').value.trim();
+        const designation = document.getElementById('memberDesignation').value.trim();
+        const phone = document.getElementById('memberPhone').value.trim();
+        const existingDue = key && membersCache[key] ? (Number(membersCache[key].due) || 0) : 0;
+
+        if (!name || !designation) return;
+        if (!serialNo || serialNo < 1) return showToast('সঠিক আইডি / সিরিয়াল নম্বর (১ বা তার বেশি) দিন।');
+
+        const phoneCheck = analyzePhoneNumber(phone);
+        if (!phoneCheck.isValid) {
+            const proceed = confirm(`মোবাইল নম্বরটি সঠিক মনে হচ্ছে না (${phoneCheck.message})।\nকোড: ${phoneCheck.uniqueCode}\n\nতবুও কি সেভ করতে চান?`);
+            if (!proceed) return;
+        }
+
+        const payload = { serialNo, name, designation, phone, due: existingDue };
+        const targetKey = key || db.ref('members').push().key;
+
+        membersCache[targetKey] = payload;
+        writeLocalCache('members', membersCache);
+        resetMemberForm();
+        scheduleFullRender();
+        showToast('সদস্য তথ্য ও আইডি সেভ হয়েছে।');
+
+        db.ref(`members/${targetKey}`).update(payload).catch(() => {});
+    }
+
+    function editMember(key) {
+        const m = membersCache[key];
+        if (!m) return;
+        const sorted = getSortedMemberEntries();
+        const idx = sorted.findIndex(([k]) => k === key);
+        const currentId = getMemberDisplayId(m, idx >= 0 ? idx : 0);
+
+        document.getElementById('editingMemberKey').value = key;
+        document.getElementById('memberSerialNo').value = currentId;
+        document.getElementById('memberName').value = m.name || '';
+        document.getElementById('memberDesignation').value = m.designation || '';
+        document.getElementById('memberPhone').value = m.phone || '';
+        document.getElementById('formTitle').textContent = 'সদস্য তথ্য ও আইডি এডিট করুন';
+        document.getElementById('formSubmitBtn').textContent = 'আপডেট করুন';
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        validateAndCodePhone();
+    }
+
+    function deleteMember(key) {
+        if (!confirm('এই সদস্যকে তালিকা থেকে মুছে ফেলতে চান?')) return;
+        delete membersCache[key];
+        writeLocalCache('members', membersCache);
+        scheduleFullRender();
+        showToast('সদস্য তালিকা থেকে মুছে ফেলা হয়েছে।');
+        db.ref(`members/${key}`).remove().catch(() => {});
+    }
+
+    function resetMemberForm() {
+        document.getElementById('editingMemberKey').value = '';
+        document.getElementById('memberName').value = '';
+        document.getElementById('memberDesignation').value = '';
+        document.getElementById('memberPhone').value = '';
+        document.getElementById('formTitle').textContent = 'নতুন সদস্য যোগ করুন';
+        document.getElementById('formSubmitBtn').textContent = 'সদস্য যুক্ত করুন';
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        setNextMemberSerialDefault();
+        validateAndCodePhone();
+    }
+
+    function reserialMembers() {
+        const sortedEntries = getSortedMemberEntries();
+        if (sortedEntries.length === 0) {
+            return showToast('রি-সিরিয়াল করার মতো কোনো সদস্য নেই।');
+        }
+
+        const ok = confirm(`বর্তমান ক্রম অনুযায়ী ${sortedEntries.length} জন সদস্যের আইডি/সিরিয়াল নম্বর নতুন করে 1 থেকে ${sortedEntries.length} পর্যন্ত সেট করতে চান?`);
+        if (!ok) return;
+
+        const updates = {};
+        sortedEntries.forEach(([key], idx) => {
+            const newSerial = idx + 1;
+            if (membersCache[key]) membersCache[key].serialNo = newSerial;
+            updates[`${key}/serialNo`] = newSerial;
+        });
+
+        writeLocalCache('members', membersCache);
+        scheduleFullRender();
+        showToast('সকল সদস্যের আইডি 1 থেকে ক্রমানুসারে আপডেট হয়েছে।');
+
+        db.ref('members').update(updates).catch(() => {});
+    }
+
+    function renderMembersTable() {
+        const tbody = document.getElementById('memberListTable');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const sortedEntries = getSortedMemberEntries();
+        sortedEntries.forEach(([key, m], idx) => {
+            const displayId = getMemberDisplayId(m, idx);
+            const phoneText = m.phone || '-';
+            const pInfo = analyzePhoneNumber(m.phone);
+            const codeClass = pInfo.state === 'valid' ? 'badge-valid' : (pInfo.state === 'invalid' ? 'badge-invalid' : 'badge-neutral');
+
+            const tr = document.createElement('tr');
+            tr.className = 'searchable-row';
+            tr.dataset.searchText = `${displayId} ${m.name || ''} ${m.designation || ''} ${phoneText} ${pInfo.uniqueCode}`.toLowerCase();
+            tr.innerHTML = `
+                <td><span class="serial-badge">#${displayId}</span></td>
+                <td>${m.name || ''}</td>
+                <td>${m.designation || ''}</td>
+                <td>
+                    <span>${phoneText}</span>
+                    <span class="phone-code-badge ${codeClass}" style="margin-left:6px;">${pInfo.uniqueCode}</span>
+                </td>
+                <td>
+                    <button type="button" onclick="editMember('${key}')" style="padding:4px 8px; cursor:pointer;">এডিট</button>
+                    <button type="button" onclick="deleteMember('${key}')" style="padding:4px 8px; background:#e74c3c; color:white; border:none; border-radius:3px; cursor:pointer;">ডিলিট</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        if (sortedEntries.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">কোনো সদস্য যোগ করা হয়নি।</td></tr>`;
+        }
+        filterTablesBySearch();
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৬ দৈনিক মিল এন্ট্রি, ফিল্টার ও বাল্ক আপডেট
+       --------------------------------------------------------- */
+    function setDailyFilter(mode) {
+        dailyFilterMode = mode;
+        document.querySelectorAll('.filter-chip-btn').forEach(b => b.classList.remove('active'));
+        if (mode === 'all') document.getElementById('filterAllBtn').classList.add('active');
+        if (mode === 'missing') document.getElementById('filterMissingBtn').classList.add('active');
+        if (mode === 'zero') document.getElementById('filterZeroBtn').classList.add('active');
+        loadDailyAttendance();
+    }
+
+    function loadDailyAttendance() {
+        const dateVal = document.getElementById('dailyAttendanceDate')?.value;
+        const tbody = document.getElementById('attendanceTableBody');
+        if (!dateVal || !tbody) return;
+
+        const dayData = attendanceCache[dateVal] || {};
+        const sortedEntries = getSortedMemberEntries();
+        tbody.innerHTML = '';
+
+        let missingCount = 0;
+        let zeroCount = 0;
+
+        sortedEntries.forEach(([key, member], index) => {
+            const displayId = getMemberDisplayId(member, index);
+            const entry = dayData[key];
+            const isMissing = !entry;
+            const meal = entry ? (Number(entry.meal) || 0) : 0;
+            const breakfast = entry ? (Number(entry.breakfast) || 0) : 0;
+            const egg = entry ? (Number(entry.egg) || 0) : 0;
+
+            if (isMissing) missingCount++;
+            else if (meal === 0 && breakfast === 0 && egg === 0) zeroCount++;
+
+            if (dailyFilterMode === 'missing' && !isMissing) return;
+            if (dailyFilterMode === 'zero' && (isMissing || meal > 0 || breakfast > 0 || egg > 0)) return;
+
+            let badgeHtml = '';
+            if (isMissing) badgeHtml = `<span class="status-pill status-missing">ফাঁকা</span>`;
+            else if (meal === 0 && breakfast === 0 && egg === 0) badgeHtml = `<span class="status-pill status-zero">০ মিল</span>`;
+
+            const tr = document.createElement('tr');
+            tr.className = 'searchable-row' + (isMissing ? ' row-missing-highlight' : '');
+            tr.dataset.memberKey = key;
+            tr.dataset.searchText = `${displayId} ${member.name || ''} ${member.designation || ''}`.toLowerCase();
+            tr.innerHTML = `
+                <td>
+                    <span class="serial-check-cell">
+                        <input type="checkbox" class="member-row-checkbox" data-key="${key}">
+                        <span class="serial-badge">#${displayId}</span>
+                    </span>
+                </td>
+                <td>${member.name || ''} ${badgeHtml}</td>
+                <td>${member.designation || ''}</td>
+                <td class="meal-col"><input type="number" class="inp-meal" min="0" step="1" value="${meal}" oninput="updateDailyTotals()" style="width:70px; text-align:center;"></td>
+                <td class="breakfast-col"><input type="number" class="inp-breakfast" min="0" step="1" value="${breakfast}" oninput="updateDailyTotals()" style="width:70px; text-align:center;"></td>
+                <td class="egg-col"><input type="number" class="inp-egg" min="0" step="1" value="${egg}" oninput="updateDailyTotals()" style="width:70px; text-align:center;"></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('missingCountBadge').textContent = `${missingCount} জন`;
+        document.getElementById('zeroMealCountBadge').textContent = `${zeroCount} জন`;
+        updateDailyTotals();
+        filterTablesBySearch();
+    }
+
+    function updateDailyTotals() {
+        let mSum = 0, bSum = 0, eSum = 0;
+        document.querySelectorAll('#attendanceTableBody tr').forEach(tr => {
+            mSum += Number(tr.querySelector('.inp-meal')?.value) || 0;
+            bSum += Number(tr.querySelector('.inp-breakfast')?.value) || 0;
+            eSum += Number(tr.querySelector('.inp-egg')?.value) || 0;
+        });
+        document.getElementById('dailyTotalMeal').textContent = `${mSum} টি`;
+        document.getElementById('dailyTotalBreakfast').textContent = `${bSum} টি`;
+        document.getElementById('dailyTotalEgg').textContent = `${eSum} টি`;
+    }
+
+    function toggleSelectAll(source) {
+        document.querySelectorAll('#attendanceTableBody .member-row-checkbox').forEach(cb => {
+            if (cb.closest('tr').style.display !== 'none') cb.checked = source.checked;
+        });
+    }
+
+    function selectVisibleMissingRows() {
+        document.querySelectorAll('#attendanceTableBody tr').forEach(tr => {
+            if (tr.style.display !== 'none') {
+                const cb = tr.querySelector('.member-row-checkbox');
+                if (cb) cb.checked = true;
+            }
+        });
+    }
+
+    function applyBulkUpdate() {
+        const enableMeal = document.getElementById('bulkEnableMeal').checked;
+        const enableBreakfast = document.getElementById('bulkEnableBreakfast').checked;
+        const enableEgg = document.getElementById('bulkEnableEgg').checked;
+
+        const mealVal = Number(document.getElementById('bulkMealValue').value) || 0;
+        const breakfastVal = Number(document.getElementById('bulkBreakfastValue').value) || 0;
+        const eggVal = Number(document.getElementById('bulkEggValue').value) || 0;
+
+        let updatedCount = 0;
+        document.querySelectorAll('#attendanceTableBody tr').forEach(tr => {
+            const cb = tr.querySelector('.member-row-checkbox');
+            if (cb && cb.checked) {
+                if (enableMeal) tr.querySelector('.inp-meal').value = mealVal;
+                if (enableBreakfast) tr.querySelector('.inp-breakfast').value = breakfastVal;
+                if (enableEgg) tr.querySelector('.inp-egg').value = eggVal;
+                updatedCount++;
+            }
+        });
+
+        if (updatedCount === 0) return showToast('আগে অন্তত একজন সদস্যের পাশে টিক দিন।');
+        updateDailyTotals();
+    }
+
+    function saveAttendance() {
+        const dateVal = document.getElementById('dailyAttendanceDate').value;
+        if (!dateVal) return showToast('তারিখ সিলেক্ট করুন।');
+
+        if (!attendanceCache[dateVal]) attendanceCache[dateVal] = {};
+        const dayUpdates = {};
+
+        document.querySelectorAll('#attendanceTableBody tr').forEach(tr => {
+            const key = tr.dataset.memberKey;
+            if (!key) return;
+            const itemVal = {
+                meal: Number(tr.querySelector('.inp-meal').value) || 0,
+                breakfast: Number(tr.querySelector('.inp-breakfast').value) || 0,
+                egg: Number(tr.querySelector('.inp-egg').value) || 0
+            };
+            attendanceCache[dateVal][key] = itemVal;
+            dayUpdates[key] = itemVal;
+        });
+
+        writeLocalCache('attendance', attendanceCache);
+        calculateMonthlyBill();
+        renderDayByDayReport();
+        showToast(`${dateVal} তারিখের এন্ট্রি সেভ হয়েছে।`);
+
+        if (Object.keys(dayUpdates).length > 0) {
+            db.ref(`attendance/${dateVal}`).update(dayUpdates).catch(() => {});
+        }
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৭ মাসিক বিল হিসাব, বকেয়া এডিট ও WhatsApp শেয়ার
+       --------------------------------------------------------- */
+    function handleInlineDueChange(mKey, rawValue) {
+        if (!membersCache[mKey]) return;
+        const parsedDue = Number(rawValue);
+        const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
+
+        membersCache[mKey].due = safeDue;
+        writeLocalCache('members', membersCache);
+        calculateMonthlyBill(mKey);
+
+        if (dueSyncTimers[mKey]) clearTimeout(dueSyncTimers[mKey]);
+        dueSyncTimers[mKey] = setTimeout(() => {
+            db.ref(`members/${mKey}/due`).set(safeDue).catch(() => {});
+            showToast('বকেয়া আপডেট হয়েছে।');
+        }, 250);
+    }
+
+    function calculateMonthlyBill(activeDueKey = null) {
+        const m = getSelectedMonth();
+        const tbody = document.getElementById('monthlyBillTableBody');
+        if (!tbody) return;
+
+        let mainBazarTotal = 0;
+        let breakfastBazarTotal = 0;
+        Object.keys(bazarCache).filter(d => d.startsWith(m)).forEach(d => {
+            mainBazarTotal += Number(bazarCache[d].mainBazar) || 0;
+            breakfastBazarTotal += Number(bazarCache[d].breakfastBazar) || 0;
+        });
+
+        const sortedEntries = getSortedMemberEntries();
+        const memberStats = {};
+        let totalMealsAll = 0;
+        let totalBreakfastAll = 0;
+
+        sortedEntries.forEach(([key, mObj], idx) => {
+            memberStats[key] = {
+                displayId: getMemberDisplayId(mObj, idx),
+                name: mObj.name || '',
+                designation: mObj.designation || '',
+                meal: 0,
+                breakfast: 0,
+                egg: 0,
+                due: Number(mObj.due) || 0
+            };
+        });
+
+        Object.keys(attendanceCache).filter(d => d.startsWith(m)).forEach(d => {
+            const dayObj = attendanceCache[d] || {};
+            Object.keys(dayObj).forEach(mKey => {
+                if (!memberStats[mKey]) return;
+                const meal = Number(dayObj[mKey].meal) || 0;
+                const breakfast = Number(dayObj[mKey].breakfast) || 0;
+                const egg = Number(dayObj[mKey].egg) || 0;
+                memberStats[mKey].meal += meal;
+                memberStats[mKey].breakfast += breakfast;
+                memberStats[mKey].egg += egg;
+                totalMealsAll += meal;
+                totalBreakfastAll += breakfast;
+            });
+        });
+
+        const mealRate = totalMealsAll > 0 ? mainBazarTotal / totalMealsAll : 0;
+        const breakfastRate = totalBreakfastAll > 0 ? breakfastBazarTotal / totalBreakfastAll : 0;
+
+        document.getElementById('calculatedMealRateDisplay').textContent = `৳ ${mealRate.toFixed(2)}`;
+        document.getElementById('calculatedBreakfastRateDisplay').textContent = `৳ ${breakfastRate.toFixed(2)}`;
+
+        let sumEggBill = 0, sumDue = 0, sumGrandTotal = 0, sumEggQty = 0;
+        let sumBazarBill = 0, sumBreakfastBill = 0;
+
+        const existingRows = tbody.querySelectorAll('tr[data-member-key]');
+        const canUpdateInPlace = existingRows.length === sortedEntries.length && activeDueKey;
+
+        if (canUpdateInPlace) {
+            existingRows.forEach(tr => {
+                const mKey = tr.dataset.memberKey;
+                const st = memberStats[mKey];
+                if (!st) return;
+                const bazarBill = st.meal * mealRate;
+                const breakfastBill = st.breakfast * breakfastRate;
+                const eggBill = st.egg * eggRateCache;
+                const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
+
+                const totalCell = tr.querySelector('.row-total-payable');
+                if (totalCell) totalCell.innerHTML = `<strong>৳ ${totalPayable.toFixed(2)}</strong>`;
+            });
+        } else {
+            tbody.innerHTML = '';
+            sortedEntries.forEach(([mKey]) => {
+                const st = memberStats[mKey];
+                const bazarBill = st.meal * mealRate;
+                const breakfastBill = st.breakfast * breakfastRate;
+                const eggBill = st.egg * eggRateCache;
+                const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
+
+                const tr = document.createElement('tr');
+                tr.className = 'searchable-row';
+                tr.dataset.memberKey = mKey;
+                tr.dataset.searchText = `${st.displayId} ${st.name} ${st.designation}`.toLowerCase();
+                tr.innerHTML = `
+                    <td><span class="serial-badge">#${st.displayId}</span></td>
+                    <td>${st.name}</td>
+                    <td>${st.designation}</td>
+                    <td class="meal-col">${st.meal}</td>
+                    <td class="breakfast-col">${st.breakfast}</td>
+                    <td class="egg-col">${st.egg}</td>
+                    <td>৳ ${bazarBill.toFixed(2)}</td>
+                    <td>৳ ${breakfastBill.toFixed(2)}</td>
+                    <td>৳ ${eggBill.toFixed(2)}</td>
+                    <td>
+                        <input type="number" step="0.01" class="due-inline-input" value="${st.due}" oninput="handleInlineDueChange('${mKey}', this.value)">
+                    </td>
+                    <td class="row-total-payable"><strong>৳ ${totalPayable.toFixed(2)}</strong></td>
+                    <td class="print-only-col"></td>
+                    <td class="no-print" style="white-space: nowrap;">
+                        <button type="button" onclick="openMemberStatement('${mKey}', ${mealRate}, ${breakfastRate})" style="padding:4px 8px; cursor:pointer; margin-right:4px;">স্টেটমেন্ট</button>
+                        <button type="button" onclick="shareBillOnWhatsApp('${mKey}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${bazarBill}, ${breakfastBill}, ${eggBill}, ${st.due}, ${totalPayable})" style="padding:4px 8px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold;">WhatsApp</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        sortedEntries.forEach(([mKey]) => {
+            const st = memberStats[mKey];
+            const bazarBill = st.meal * mealRate;
+            const breakfastBill = st.breakfast * breakfastRate;
+            const eggBill = st.egg * eggRateCache;
+            const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
+
+            sumBazarBill += bazarBill;
+            sumBreakfastBill += breakfastBill;
+            sumEggBill += eggBill;
+            sumEggQty += st.egg;
+            sumDue += st.due;
+            sumGrandTotal += totalPayable;
+        });
+
+        document.getElementById('summaryMainBazarTotal').textContent = `৳ ${mainBazarTotal.toFixed(2)}`;
+        document.getElementById('summaryBreakfastBazarTotal').textContent = `৳ ${breakfastBazarTotal.toFixed(2)}`;
+        document.getElementById('summaryEggTotal').textContent = `৳ ${sumEggBill.toFixed(2)}`;
+        document.getElementById('summaryDueTotal').textContent = `৳ ${sumDue.toFixed(2)}`;
+        document.getElementById('summaryGrandTotal').textContent = `৳ ${sumGrandTotal.toFixed(2)}`;
+
+        document.getElementById('billFooterTotalMeal').textContent = totalMealsAll;
+        document.getElementById('billFooterTotalBreakfast').textContent = totalBreakfastAll;
+        document.getElementById('billFooterTotalEgg').textContent = sumEggQty;
+        document.getElementById('billFooterTotalBazarBill').textContent = `৳ ${sumBazarBill.toFixed(2)}`;
+        document.getElementById('billFooterTotalBreakfastBill').textContent = `৳ ${sumBreakfastBill.toFixed(2)}`;
+        document.getElementById('billFooterTotalEggBill').textContent = `৳ ${sumEggBill.toFixed(2)}`;
+        document.getElementById('billFooterTotalDue').textContent = `৳ ${sumDue.toFixed(2)}`;
+        document.getElementById('billFooterGrandTotal').textContent = `৳ ${sumGrandTotal.toFixed(2)}`;
+
+        filterTablesBySearch();
+    }
+
+    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, totalPayable) {
+        const member = membersCache[mKey];
+        if (!member) return;
+
+        const engMonth = getEnglishMonthYear(getSelectedMonth());
+        const message =
+`*BAY FISHING CORPORATION LTD*
+*অফিস মেস বিল (${engMonth})*
+*সদস্য:* ${member.name} (${member.designation || ''})
+--------------------------
+🍽️ মোট মিল: ${meal} টি (৳ ${Number(bazarBill).toFixed(2)})
+🥐 মোট নাস্তা: ${breakfast} টি (৳ ${Number(breakfastBill).toFixed(2)})
+🥚 ডিম: ${egg} টি (৳ ${Number(eggBill).toFixed(2)})
+📌 পূর্বের বকেয়া: ৳ ${Number(due).toFixed(2)}
+--------------------------
+*💰 মোট প্রদেয় বিল: ৳ ${Number(totalPayable).toFixed(2)}*`;
+
+        let rawPhone = (member.phone || '').replace(/[^0-9]/g, '');
+        if (rawPhone.startsWith('01') && rawPhone.length === 11) {
+            rawPhone = '88' + rawPhone;
+        }
+
+        const url = rawPhone
+            ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(message)}`
+            : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+        window.open(url, '_blank');
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৮ ডে-বাই-ডে রিপোর্ট ও সদস্য নেভিগেশন
+       --------------------------------------------------------- */
+    function populateDayByDayMemberSelect() {
+        const sel = document.getElementById('dbdMemberSelect');
+        if (!sel) return;
+        const currentVal = sel.value;
+        sel.innerHTML = `<option value="">-- সদস্য বেছে নিন --</option>`;
+        getSortedMemberEntries().forEach(([key, m], idx) => {
+            const displayId = getMemberDisplayId(m, idx);
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = `#${displayId} - ${m.name} (${m.designation || ''})`;
+            sel.appendChild(opt);
+        });
+        if (currentVal && membersCache[currentVal]) sel.value = currentVal;
+    }
+
+    function stepDayByDayMember(step) {
+        const sortedEntries = getSortedMemberEntries();
+        if (sortedEntries.length === 0) return;
+
+        populateDayByDayMemberSelect();
+        const selectEl = document.getElementById('dbdMemberSelect');
+        const currentMemberKey = selectEl ? selectEl.value : '';
+        let currentIdx = sortedEntries.findIndex(([key]) => key === currentMemberKey);
+
+        if (currentIdx === -1) {
+            currentIdx = step >= 0 ? 0 : sortedEntries.length - 1;
+        } else {
+            currentIdx = (currentIdx + step + sortedEntries.length) % sortedEntries.length;
+        }
+
+        if (selectEl) {
+            selectEl.value = sortedEntries[currentIdx][0];
+        }
+        renderDayByDayReport();
+    }
+
+    function renderDayByDayReport() {
+        const mKey = document.getElementById('dbdMemberSelect')?.value;
+        const tbody = document.getElementById('dbdTableBody');
+        const infoBox = document.getElementById('dbdMemberInfoBox');
+        const sumBox = document.getElementById('dbdSummaryBox');
+        if (!tbody) return;
+
+        if (!mKey || !membersCache[mKey]) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px;">মাস ও সদস্য সিলেক্ট করুন।</td></tr>`;
+            if (infoBox) infoBox.style.display = 'none';
+            if (sumBox) sumBox.style.display = 'none';
+            return;
+        }
+
+        const m = getSelectedMonth();
+        const [yearStr, monthStr] = m.split('-');
+        const year = Number(yearStr);
+        const monthIndex = Number(monthStr) - 1;
+        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+        const banglaDays = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+
+        infoBox.style.display = 'block';
+        document.getElementById('dbdInfoName').textContent = `সদস্য: ${membersCache[mKey].name} (${membersCache[mKey].designation || ''})`;
+        document.getElementById('dbdInfoMonth').textContent = `মাস: ${getEnglishMonthYear(m)}`;
+
+        tbody.innerHTML = '';
+        let tMeal = 0, tBreak = 0, tEgg = 0, presentDays = 0;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dd = String(day).padStart(2, '0');
+            const fullDate = `${m}-${dd}`;
+            const dateObj = new Date(year, monthIndex, day);
+            const dayName = banglaDays[dateObj.getDay()];
+            const entry = attendanceCache[fullDate]?.[mKey];
+
+            const meal = entry ? (Number(entry.meal) || 0) : 0;
+            const breakfast = entry ? (Number(entry.breakfast) || 0) : 0;
+            const egg = entry ? (Number(entry.egg) || 0) : 0;
+
+            if (meal > 0 || breakfast > 0 || egg > 0) presentDays++;
+            tMeal += meal;
+            tBreak += breakfast;
+            tEgg += egg;
+
+            const statusText = !entry ? 'এন্ট্রি নেই' : (meal > 0 || breakfast > 0 || egg > 0 ? 'উপস্থিত' : '০ মিল');
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${fullDate}</td>
+                <td>${dayName}</td>
+                <td class="meal-col">${meal}</td>
+                <td class="breakfast-col">${breakfast}</td>
+                <td class="egg-col">${egg}</td>
+                <td>${statusText}</td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        sumBox.style.display = 'block';
+        document.getElementById('dbdSummaryContent').innerHTML = `
+            <div>মোট মিল: ${tMeal} টি</div>
+            <div>মোট নাস্তা: ${tBreak} টি</div>
+            <div>মোট অতিরিক্ত ডিম: ${tEgg} টি</div>
+            <div>খাওয়ার দিন: ${presentDays} দিন</div>
+        `;
+    }
+
+    /* ---------------------------------------------------------
+       ৪.৯ Row-Safe Pure JavaScript Direct PDF Builder + WhatsApp শেয়ার
+       --------------------------------------------------------- */
+    function dataUrlToUint8Array(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+    }
+
+    function buildMultiPagePdfBlob(pageItems, pageWidthPt, pageHeightPt) {
+        const encoder = new TextEncoder();
+        const chunks = [];
+        let offset = 0;
+
+        function pushRaw(strOrBytes) {
+            const arr = typeof strOrBytes === 'string' ? encoder.encode(strOrBytes) : strOrBytes;
+            chunks.push(arr);
+            offset += arr.length;
+        }
+
+        const objects = [];
+        function addObject(bodyFn) {
+            const objNum = objects.length + 1;
+            objects.push({ objNum, bodyFn });
+            return objNum;
+        }
+
+        const catalogNum = addObject(() => '');
+        const pagesNum = addObject(() => '');
+
+        const pageObjNums = [];
+        pageItems.forEach((item, idx) => {
+            const imgObjNum = addObject(() => {
+                const header = `<< /Type /XObject /Subtype /Image /Width ${item.pixelWidth} /Height ${item.pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${item.jpegBytes.length} >>\nstream\n`;
+                const footer = `\nendstream`;
+                return { prefix: header, raw: item.jpegBytes, suffix: footer };
+            });
+
+            const contentStream = `q\n${pageWidthPt.toFixed(2)} 0 0 ${pageHeightPt.toFixed(2)} 0 0 cm\n/Im${idx} Do\nQ\n`;
+            const contentBytes = encoder.encode(contentStream);
+            const contentObjNum = addObject(() => ({
+                prefix: `<< /Length ${contentBytes.length} >>\nstream\n`,
+                raw: contentBytes,
+                suffix: `endstream`
+            }));
+
+            const pageObjNum = addObject(() =>
+                `<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 ${pageWidthPt.toFixed(2)} ${pageHeightPt.toFixed(2)}] /Resources << /XObject << /Im${idx} ${imgObjNum} 0 R >> >> /Contents ${contentObjNum} 0 R >>`
+            );
+            pageObjNums.push(pageObjNum);
+        });
+
+        objects[catalogNum - 1].bodyFn = () =>
+            `<< /Type /Catalog /Pages ${pagesNum} 0 R >>`;
+
+        objects[pagesNum - 1].bodyFn = () =>
+            `<< /Type /Pages /Kids [${pageObjNums.map(n => `${n} 0 R`).join(' ')}] /Count ${pageObjNums.length} >>`;
+
+        pushRaw('%PDF-1.4\n');
+        const xrefOffsets = [0];
+
+        objects.forEach(obj => {
+            xrefOffsets[obj.objNum] = offset;
+            pushRaw(`${obj.objNum} 0 obj\n`);
+            const built = obj.bodyFn();
+            if (typeof built === 'string') {
+                pushRaw(built + '\n');
+            } else {
+                pushRaw(built.prefix);
+                pushRaw(built.raw);
+                pushRaw(built.suffix + '\n');
+            }
+            pushRaw('endobj\n');
+        });
+
+        const xrefStart = offset;
+        pushRaw(`xref\n0 ${objects.length + 1}\n`);
+        pushRaw('0000000000 65535 f \n');
+        for (let i = 1; i <= objects.length; i++) {
+            pushRaw(`${String(xrefOffsets[i]).padStart(10, '0')} 00000 n \n`);
+        }
+
+        pushRaw(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogNum} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+        return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    async function captureElementToCanvas(cloneEl) {
+        if (typeof html2canvas === 'function') {
+            return await html2canvas(cloneEl, {
+                scale: 1.5,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                logging: false
+            });
+        }
+
+        const width = cloneEl.scrollWidth || 1120;
+        const height = cloneEl.scrollHeight || 800;
+        const serializer = new XMLSerializer();
+        const xhtml = serializer.serializeToString(cloneEl);
+        const styles = Array.from(document.querySelectorAll('style'))
+            .map(s => s.textContent)
+            .join('\n');
+
+        const svgMarkup = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+                <foreignObject width="100%" height="100%">
+                    <div xmlns="http://www.w3.org/1999/xhtml">
+                        <style>${styles}</style>
+                        ${xhtml}
+                    </div>
+                </foreignObject>
+            </svg>
+        `;
+
+        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        try {
+            const img = new Image();
+            img.decoding = 'async';
+            await new Promise((resolve, reject) => {
+                img.onload = resolve;
+                img.onerror = reject;
+                img.src = url;
+            });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0);
+            return canvas;
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    // কোনো টেবিল রো যেন পেজের মাঝখানে না কাটে সেজন্য নিরাপদ ব্রেক পয়েন্ট নির্ণয় করে
+    function getSafeRowBreakBounds(cloneEl, scaleRatio) {
+        const rootRect = cloneEl.getBoundingClientRect();
+        const rows = Array.from(cloneEl.querySelectorAll('tr'));
+        return rows
+            .map(row => {
+                const r = row.getBoundingClientRect();
+                return {
+                    top: (r.top - rootRect.top) * scaleRatio,
+                    bottom: (r.bottom - rootRect.top) * scaleRatio
+                };
+            })
+            .filter(b => b.bottom > b.top);
+    }
+
+    async function generatePdfBlobFromElement(sourceEl) {
+        const clone = sourceEl.cloneNode(true);
+        clone.classList.add('pdf-export-clone');
+
+        const origInputs = sourceEl.querySelectorAll('input, select');
+        const cloneInputs = clone.querySelectorAll('input, select');
+        origInputs.forEach((orig, idx) => {
+            const target = cloneInputs[idx];
+            if (!target) return;
+            if (orig.type === 'checkbox') {
+                target.checked = orig.checked;
+            } else {
+                target.value = orig.value;
+            }
+        });
+
+        const wrapper = document.createElement('div');
+        wrapper.style.position = 'fixed';
+        wrapper.style.left = '-99999px';
+        wrapper.style.top = '0';
+        wrapper.style.background = '#ffffff';
+        wrapper.appendChild(clone);
+        document.body.appendChild(wrapper);
+
+        try {
+            const domWidth = clone.scrollWidth || clone.offsetWidth || 1120;
+            const fullCanvas = await captureElementToCanvas(clone);
+            const scaleRatio = fullCanvas.width / domWidth;
+            const rowBounds = getSafeRowBreakBounds(clone, scaleRatio);
+
+            const pageW = 841.89;
+            const pageH = 595.28;
+            const maxSliceHeightPx = Math.max(1, Math.floor(fullCanvas.width * (pageH / pageW)));
+
+            const pageItems = [];
+            let yOffset = 0;
+
+            while (yOffset < fullCanvas.height) {
+                let targetEnd = Math.min(yOffset + maxSliceHeightPx, fullCanvas.height);
+
+                // শেষ পেজ না হলে কোনো Row কাটার লাইনে পড়লে রো-এর ঠিক ওপরে ব্রেক নেওয়া
+                if (targetEnd < fullCanvas.height) {
+                    const splitRow = rowBounds.find(b => b.top < targetEnd && b.bottom > targetEnd);
+                    if (splitRow && splitRow.top > yOffset + 40) {
+                        targetEnd = Math.floor(splitRow.top);
+                    }
+                }
+
+                const currentSliceH = Math.max(1, targetEnd - yOffset);
+                const sliceCanvas = document.createElement('canvas');
+                sliceCanvas.width = fullCanvas.width;
+                sliceCanvas.height = maxSliceHeightPx;
+                const sCtx = sliceCanvas.getContext('2d');
+                sCtx.fillStyle = '#ffffff';
+                sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+                sCtx.drawImage(
+                    fullCanvas,
+                    0,
+                    yOffset,
+                    fullCanvas.width,
+                    currentSliceH,
+                    0,
+                    0,
+                    fullCanvas.width,
+                    currentSliceH
+                );
+
+                const jpegUrl = sliceCanvas.toDataURL('image/jpeg', 0.92);
+                pageItems.push({
+                    jpegBytes: dataUrlToUint8Array(jpegUrl),
+                    pixelWidth: sliceCanvas.width,
+                    pixelHeight: sliceCanvas.height
+                });
+
+                yOffset = targetEnd;
+            }
+
+            return buildMultiPagePdfBlob(pageItems, pageW, pageH);
+        } finally {
+            document.body.removeChild(wrapper);
+        }
+    }
+
+    function triggerBlobDownload(blob, fileName) {
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+    }
+
+    async function downloadCurrentPagePDF(reportPrefix) {
+        const activeTab = document.querySelector('.tab-content.active');
+        if (!activeTab) return showToast('ডাউনলোড করার মতো সক্রিয় পেজ পাওয়া যায়নি।');
+
+        const engMonthSlug = getEnglishMonthYear(getSelectedMonth()).replace(/\s+/g, '_');
+        const fileName = `${reportPrefix}_${engMonthSlug}.pdf`;
+        showToast(`${fileName} তৈরি হচ্ছে...`);
+
+        try {
+            const pdfBlob = await generatePdfBlobFromElement(activeTab);
+            triggerBlobDownload(pdfBlob, fileName);
+            showToast(`${fileName} ডাউনলোড সম্পন্ন হয়েছে!`);
+        } catch (err) {
+            showToast('PDF তৈরিতে সমস্যা হয়েছে—আবার চেষ্টা করুন।');
+        }
+    }
+
+    async function shareBillPdfOnWhatsApp() {
+        const billTab = document.getElementById('monthlyBillTab');
+        if (!billTab) return;
+
+        const engMonth = getEnglishMonthYear(getSelectedMonth());
+        const fileName = `Monthly_Bill_${engMonth.replace(/\s+/g, '_')}.pdf`;
+        showToast(`${fileName} তৈরি হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...`);
+
+        try {
+            const pdfBlob = await generatePdfBlobFromElement(billTab);
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+            triggerBlobDownload(pdfBlob, fileName);
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    title: `BAY FISHING CORPORATION LTD - ${engMonth}`,
+                    text: `BAY FISHING CORPORATION LTD - ${engMonth} মাসের মেস বিল সংযুক্ত করা হলো।`,
+                    files: [pdfFile]
+                });
+                showToast('PDF ফাইল WhatsApp-এ শেয়ার করা হয়েছে!');
+                return;
+            }
+
+            const mealRateText = document.getElementById('calculatedMealRateDisplay')?.textContent || '';
+            const breakRateText = document.getElementById('calculatedBreakfastRateDisplay')?.textContent || '';
+            const grandTotalText = document.getElementById('summaryGrandTotal')?.textContent || '';
+            const waText =
+`*BAY FISHING CORPORATION LTD*
+*MESS BILL REPORT - ${engMonth}*
+মিল রেট: ${mealRateText} | নাস্তা রেট: ${breakRateText}
+সর্বমোট প্রদেয়: ${grandTotalText}
+
+📎 ডাউনলোড হওয়া *${fileName}* ফাইলটি এখানে ড্র্যাগ করে পাঠিয়ে দিন।`;
+
+            showToast(`PDF ডাউনলোড হয়েছে! WhatsApp খুলছে—ডাউনলোড থেকে ${fileName} ফাইলটি ড্র্যাগ করে ছেড়ে দিন।`, 5000);
+            setTimeout(() => {
+                window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, '_blank');
+            }, 600);
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            showToast('PDF শেয়ার প্রস্তুতিতে সমস্যা হয়েছে—আবার চেষ্টা করুন।');
+        }
+    }
+
+    function printAllMonthlyBills() {
+        document.body.classList.remove('printing-statement');
+        document.getElementById('printModal').style.display = 'none';
+        window.print();
+    }
+
+    function openMemberStatement(mKey, mealRate, breakfastRate) {
+        const member = membersCache[mKey];
+        if (!member) return;
+        const m = getSelectedMonth();
+        const engMonth = getEnglishMonthYear(m);
+
+        document.getElementById('statementMonthTitle').textContent = `MONTHLY STATEMENT - ${engMonth}`;
+        document.getElementById('statementDetails').textContent = `সদস্য: ${member.name} | পদবী: ${member.designation || ''}`;
+
+        const stBody = document.getElementById('statementTableBody');
+        stBody.innerHTML = '';
+
+        let sMeal = 0, sBreak = 0, sEgg = 0;
+        const dates = Object.keys(attendanceCache).filter(d => d.startsWith(m)).sort();
+
+        dates.forEach(d => {
+            const e = attendanceCache[d]?.[mKey];
+            if (!e) return;
+            const meal = Number(e.meal) || 0;
+            const breakfast = Number(e.breakfast) || 0;
+            const egg = Number(e.egg) || 0;
+            if (meal === 0 && breakfast === 0 && egg === 0) return;
+
+            sMeal += meal;
+            sBreak += breakfast;
+            sEgg += egg;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="padding:6px;">${d}</td>
+                <td style="padding:6px; text-align:center;">${meal}</td>
+                <td style="padding:6px; text-align:center;">${breakfast}</td>
+                <td style="padding:6px; text-align:center;">${egg}</td>
+            `;
+            stBody.appendChild(tr);
+        });
+
+        const bazarCost = sMeal * mealRate;
+        const breakCost = sBreak * breakfastRate;
+        const eggCost = sEgg * eggRateCache;
+        const due = Number(member.due) || 0;
+        const total = bazarCost + breakCost + eggCost + due;
+
+        document.getElementById('statementSummary').innerHTML = `
+            মোট মিল: ${sMeal} (৳ ${bazarCost.toFixed(2)}) |
+            মোট নাস্তা: ${sBreak} (৳ ${breakCost.toFixed(2)}) |
+            মোট ডিম: ${sEgg} (৳ ${eggCost.toFixed(2)}) |
+            বকেয়া: ৳ ${due.toFixed(2)}<br>
+            <span style="color:#27ae60; font-size:17px;">সর্বমোট প্রদেয়: ৳ ${total.toFixed(2)}</span>
+        `;
+
+        document.body.classList.add('printing-statement');
+        document.getElementById('printModal').style.display = 'block';
+        window.print();
+    }
+
+    function closePrintModal() {
+        document.body.classList.remove('printing-statement');
+        document.getElementById('printModal').style.display = 'none';
+    }
+
+    window.addEventListener('afterprint', () => {
+        document.body.classList.remove('printing-statement');
+    });
+
+    function filterTablesBySearch() {
+        const q = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+        document.querySelectorAll('tr.searchable-row').forEach(tr => {
+            const hay = tr.dataset.searchText || '';
+            tr.style.display = !q || hay.includes(q) ? '' : 'none';
+        });
+    }
+</script>
+</body>
+</html>
