@@ -247,6 +247,21 @@
             opacity: 0.92;
         }
 
+        .wa-paid-btn {
+            background: #1e8449;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11.5px;
+        }
+
+        .wa-paid-btn:hover {
+            opacity: 0.92;
+        }
+
         /* প্রিন্ট ও PDF হেডার (স্ক্রিনে লুকানো থাকবে, শুধু প্রিন্ট ও PDF-এ দেখাবে) */
         .print-month-banner {
             display: none;
@@ -1179,7 +1194,7 @@
     let bazarCache = {};
     let attendanceCache = {};
     let eggRateCache = 12;
-    let leftoverBazarCache = {}; // মাস অনুযায়ী অবশিষ্ট বাজারের মূল্য: { "2026-11": 1500 }
+    let leftoverBazarCache = {};
     let dailyFilterMode = 'all';
     let renderDebounceTimer = null;
     let localSaveTimers = {};
@@ -1911,7 +1926,7 @@
     }
 
     /* ---------------------------------------------------------
-       ৪.৭ মাসিক বিল হিসাব (ডিম ও অবশিষ্ট বাজার বাদ দিয়ে মিল রেট)
+       ৪.৭ মাসিক বিল হিসাব ও WhatsApp (বিল + Paid মেসেজ)
        --------------------------------------------------------- */
     function handleInlineDueChange(mKey, rawValue) {
         if (!membersCache[mKey]) return;
@@ -1975,7 +1990,6 @@
             });
         });
 
-        // অতিরিক্ত ডিমের মোট বিল ও মাস শেষে অবশিষ্ট বাজার মূল বাজার থেকে বাদ যাবে
         const totalEggBillAll = totalEggQtyAll * eggRateCache;
         const leftoverBazarAmount = getLeftoverForMonth(m);
         const netMealBazar = Math.max(0, mainBazarTotal - totalEggBillAll - leftoverBazarAmount);
@@ -2035,8 +2049,9 @@
                     <td class="row-total-payable"><strong>৳ ${totalPayable.toFixed(2)}</strong></td>
                     <td class="print-only-col"></td>
                     <td class="no-print" style="white-space: nowrap;">
-                        <button type="button" onclick="openMemberStatement('${mKey}', ${mealRate}, ${breakfastRate})" style="padding:4px 8px; cursor:pointer; margin-right:4px;">স্টেটমেন্ট</button>
-                        <button type="button" onclick="shareBillOnWhatsApp('${mKey}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${bazarBill}, ${breakfastBill}, ${eggBill}, ${st.due}, ${totalPayable})" style="padding:4px 8px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold;">WhatsApp</button>
+                        <button type="button" onclick="openMemberStatement('${mKey}', ${mealRate}, ${breakfastRate})" style="padding:4px 7px; cursor:pointer; margin-right:3px; font-size:11.5px;">স্টেটমেন্ট</button>
+                        <button type="button" onclick="shareBillOnWhatsApp('${mKey}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${bazarBill}, ${breakfastBill}, ${eggBill}, ${st.due}, ${totalPayable})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
+                        <button type="button" class="wa-paid-btn" onclick="sharePaidOnWhatsApp('${mKey}', ${totalPayable})">✅ Paid</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -2075,6 +2090,19 @@
         filterTablesBySearch();
     }
 
+    function openWhatsAppForMember(member, message) {
+        let rawPhone = (member.phone || '').replace(/[^0-9]/g, '');
+        if (rawPhone.startsWith('01') && rawPhone.length === 11) {
+            rawPhone = '88' + rawPhone;
+        }
+
+        const url = rawPhone
+            ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(message)}`
+            : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+        window.open(url, '_blank');
+    }
+
     function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, totalPayable) {
         const member = membersCache[mKey];
         if (!member) return;
@@ -2092,16 +2120,27 @@
 --------------------------
 *💰 মোট প্রদেয় বিল: ৳ ${Number(totalPayable).toFixed(2)}*`;
 
-        let rawPhone = (member.phone || '').replace(/[^0-9]/g, '');
-        if (rawPhone.startsWith('01') && rawPhone.length === 11) {
-            rawPhone = '88' + rawPhone;
-        }
+        openWhatsAppForMember(member, message);
+    }
 
-        const url = rawPhone
-            ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(message)}`
-            : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    function sharePaidOnWhatsApp(mKey, totalPayable) {
+        const member = membersCache[mKey];
+        if (!member) return;
 
-        window.open(url, '_blank');
+        const engMonth = getEnglishMonthYear(getSelectedMonth());
+        const paidAmount = Number(totalPayable) || 0;
+        const message =
+`*BAY FISHING CORPORATION LTD*
+*✅ পেমেন্ট কনফার্মেশন (PAID)*
+*মাস:* ${engMonth}
+*সদস্য:* ${member.name} (${member.designation || ''})
+--------------------------
+💰 পরিশোধিত বিল: *৳ ${paidAmount.toFixed(2)}*
+📌 স্ট্যাটাস: *PAID (পরিশোধিত)*
+--------------------------
+ধন্যবাদ, আপনার বিল গ্রহণ করা হয়েছে।`;
+
+        openWhatsAppForMember(member, message);
     }
 
     /* ---------------------------------------------------------
