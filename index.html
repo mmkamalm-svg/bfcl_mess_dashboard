@@ -1005,16 +1005,16 @@
     <!-- ট্যাব ৪: মাসিক বিল ও হিসাব -->
     <div id="monthlyBillTab" class="tab-content">
         <div class="card">
-            <!-- প্রিন্ট ও PDF-এ শুধু কোম্পানির নাম ও ইংরেজি মাসের নাম (যেমন: NOVEMBER 2026) দেখাবে -->
+            <!-- প্রিন্ট ও PDF-এ শুধু কোম্পানির নাম ও ইংরেজি মাসের নাম (যেমন: DECEMBER 2026) দেখাবে -->
             <div class="print-month-banner">
                 <h2>BAY FISHING CORPORATION LTD</h2>
-                <h3 id="printBillMonthHeading">NOVEMBER 2026</h3>
+                <h3 id="printBillMonthHeading">DECEMBER 2026</h3>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <div class="no-print">
                     <h3>নির্বাচিত মাসের বিল ও পৃথক রেট হিসাব</h3>
-                    <p style="margin: 0;">মিল ও নাস্তার আলাদা রেট অনুযায়ী প্রতিটি সদস্যের হিসাব নিচে দেখানো হলো (বকেয়া ঘরে সরাসরি লিখে এডিট করা যাবে):</p>
+                    <p style="margin: 0;">মিল ও নাস্তার আলাদা রেট অনুযায়ী প্রতিটি সদস্যের হিসাব নিচে দেখানো হলো (প্রতি মাসের বকেয়া আলাদাভাবে সেভ হয়):</p>
                 </div>
                 <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" onclick="downloadCurrentPagePDF('Monthly_Bill_Report')" class="pdf-download-btn">📥 PDF ডাউনলোড করুন</button>
@@ -1189,7 +1189,7 @@
 </div>
 
 <!-- =========================================================
-     ৪. JAVASCRIPT লজিক সেকশন (ক্যাশ, Firebase, হিসাব ও Row-Safe PDF)
+     ৪. JAVASCRIPT লজিক সেকশন (মাসভিত্তিক বকেয়া, ক্যাশ, Firebase ও PDF)
      ========================================================= -->
 <script>
     /* ---------------------------------------------------------
@@ -1215,6 +1215,7 @@
     let membersCache = {};
     let bazarCache = {};
     let attendanceCache = {};
+    let dueByMonthCache = {};
     let eggRateCache = 12;
     let leftoverBazarCache = {};
     let dailyFilterMode = 'all';
@@ -1272,6 +1273,20 @@
         }
     }
 
+    function getMemberDueForMonth(yyyyMm, mKey, memberObj) {
+        const draftKey = `${yyyyMm}__${mKey}`;
+        if (pendingDueDrafts[draftKey] !== undefined) {
+            return Number(pendingDueDrafts[draftKey]) || 0;
+        }
+        if (dueByMonthCache?.[yyyyMm] && dueByMonthCache[yyyyMm][mKey] !== undefined) {
+            return Number(dueByMonthCache[yyyyMm][mKey]) || 0;
+        }
+        if (yyyyMm === '2026-11' && memberObj && memberObj.due !== undefined) {
+            return Number(memberObj.due) || 0;
+        }
+        return 0;
+    }
+
     /* ---------------------------------------------------------
        ৪.২ পেজ শুরু, মাস পরিবর্তন, ট্যাব ও রিয়েল-টাইম সিঙ্ক
        --------------------------------------------------------- */
@@ -1292,6 +1307,7 @@
 
         eggRateCache = Number(readLocalCache('eggRate', 12)) || 12;
         leftoverBazarCache = readLocalCache('leftoverBazar', {});
+        dueByMonthCache = readLocalCache('dueByMonth', {});
         membersCache = readLocalCache('members', {});
         bazarCache = readLocalCache('bazar', {});
         attendanceCache = readLocalCache('attendance', {});
@@ -1408,14 +1424,22 @@
             calculateMonthlyBill();
         });
 
-        db.ref('members').on('value', snap => {
-            const incoming = snap.exists() ? snap.val() : {};
-            Object.keys(pendingDueDrafts).forEach(k => {
-                if (incoming[k] !== undefined) {
-                    incoming[k].due = Number(pendingDueDrafts[k]) || 0;
-                }
+        db.ref('dueByMonth').on('value', snap => {
+            const incoming = snap.exists() ? (snap.val() || {}) : {};
+            Object.keys(pendingDueDrafts).forEach(draftKey => {
+                const [dMonth, dMemberKey] = draftKey.split('__');
+                if (!incoming[dMonth]) incoming[dMonth] = {};
+                incoming[dMonth][dMemberKey] = Number(pendingDueDrafts[draftKey]) || 0;
             });
-            membersCache = incoming;
+            dueByMonthCache = incoming;
+            writeLocalCache('dueByMonth', dueByMonthCache);
+            if (!hasActiveDueInputFocus()) {
+                calculateMonthlyBill();
+            }
+        });
+
+        db.ref('members').on('value', snap => {
+            membersCache = snap.exists() ? snap.val() : {};
             writeLocalCache('members', membersCache);
             scheduleFullRender();
         });
@@ -1699,7 +1723,6 @@
         const name = document.getElementById('memberName').value.trim();
         const designation = document.getElementById('memberDesignation').value.trim();
         const phone = document.getElementById('memberPhone').value.trim();
-        const existingDue = key && membersCache[key] ? (Number(membersCache[key].due) || 0) : 0;
 
         if (!name || !designation) return;
         if (!serialNo || serialNo < 1) return showToast('সঠিক আইডি / সিরিয়াল নম্বর (১ বা তার বেশি) দিন।');
@@ -1710,10 +1733,10 @@
             if (!proceed) return;
         }
 
-        const payload = { serialNo, name, designation, phone, due: existingDue };
+        const payload = { serialNo, name, designation, phone };
         const targetKey = key || db.ref('members').push().key;
 
-        membersCache[targetKey] = payload;
+        membersCache[targetKey] = Object.assign({}, membersCache[targetKey] || {}, payload);
         writeLocalCache('members', membersCache);
         resetMemberForm();
         scheduleFullRender();
@@ -1970,41 +1993,54 @@
     }
 
     /* ---------------------------------------------------------
-       ৪.৭ মাসিক বিল হিসাব, বকেয়া এডিট ও WhatsApp (বিল + Paid)
+       ৪.৭ মাসিক বিল হিসাব, মাসভিত্তিক বকেয়া এডিট ও WhatsApp
        --------------------------------------------------------- */
     function handleInlineDueChange(mKey, rawValue) {
+        const monthVal = getSelectedMonth();
         if (!membersCache[mKey]) return;
+
         const trimmed = String(rawValue ?? '').trim();
         const parsedDue = trimmed === '' ? 0 : Number(trimmed);
         const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
 
-        pendingDueDrafts[mKey] = safeDue;
-        membersCache[mKey].due = safeDue;
-        writeLocalCache('members', membersCache);
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingDueDrafts[draftKey] = safeDue;
+
+        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
+        dueByMonthCache[monthVal][mKey] = safeDue;
+        writeLocalCache('dueByMonth', dueByMonthCache);
+
         calculateMonthlyBill(mKey);
 
-        if (dueSyncTimers[mKey]) clearTimeout(dueSyncTimers[mKey]);
-        dueSyncTimers[mKey] = setTimeout(() => {
-            db.ref(`members/${mKey}/due`).set(safeDue)
+        if (dueSyncTimers[draftKey]) clearTimeout(dueSyncTimers[draftKey]);
+        dueSyncTimers[draftKey] = setTimeout(() => {
+            db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeDue)
                 .then(() => {
-                    delete pendingDueDrafts[mKey];
+                    delete pendingDueDrafts[draftKey];
                 })
                 .catch(() => {});
         }, 400);
     }
 
     function commitInlineDueBlur(mKey, inputEl) {
+        const monthVal = getSelectedMonth();
         if (!inputEl || !membersCache[mKey]) return;
+
         const parsedDue = Number(inputEl.value);
         const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
         inputEl.value = safeDue;
-        pendingDueDrafts[mKey] = safeDue;
-        membersCache[mKey].due = safeDue;
-        writeLocalCache('members', membersCache);
+
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingDueDrafts[draftKey] = safeDue;
+
+        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
+        dueByMonthCache[monthVal][mKey] = safeDue;
+        writeLocalCache('dueByMonth', dueByMonthCache);
+
         calculateMonthlyBill(mKey);
-        db.ref(`members/${mKey}/due`).set(safeDue)
+        db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeDue)
             .then(() => {
-                delete pendingDueDrafts[mKey];
+                delete pendingDueDrafts[draftKey];
             })
             .catch(() => {});
     }
@@ -2028,10 +2064,6 @@
         let totalEggQtyAll = 0;
 
         sortedEntries.forEach(([key, mObj], idx) => {
-            const effectiveDue = pendingDueDrafts[key] !== undefined
-                ? Number(pendingDueDrafts[key]) || 0
-                : (Number(mObj.due) || 0);
-
             memberStats[key] = {
                 displayId: getMemberDisplayId(mObj, idx),
                 name: mObj.name || '',
@@ -2039,7 +2071,7 @@
                 meal: 0,
                 breakfast: 0,
                 egg: 0,
-                due: effectiveDue
+                due: getMemberDueForMonth(m, key, mObj)
             };
         });
 
@@ -2189,7 +2221,7 @@
 🍽️ মোট মিল: ${meal} টি (৳ ${Number(bazarBill).toFixed(2)})
 🥐 মোট নাস্তা: ${breakfast} টি (৳ ${Number(breakfastBill).toFixed(2)})
 🥚 ডিম: ${egg} টি (৳ ${Number(eggBill).toFixed(2)})
-📌 পূর্বের বকেয়া: ৳ ${Number(due).toFixed(2)}
+📌 বকেয়া: ৳ ${Number(due).toFixed(2)}
 --------------------------
 *💰 মোট প্রদেয় বিল: ৳ ${Number(totalPayable).toFixed(2)}*`;
 
@@ -2681,7 +2713,7 @@
         const bazarCost = sMeal * mealRate;
         const breakCost = sBreak * breakfastRate;
         const eggCost = sEgg * eggRateCache;
-        const due = Number(member.due) || 0;
+        const due = getMemberDueForMonth(m, mKey, member);
         const total = bazarCost + breakCost + eggCost + due;
 
         document.getElementById('statementSummary').innerHTML = `
