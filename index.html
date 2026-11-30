@@ -329,7 +329,7 @@
         }
 
         .due-inline-input {
-            width: 78px;
+            width: 85px;
             padding: 4px 6px;
             font-size: 12px;
             font-weight: bold;
@@ -338,6 +338,12 @@
             border-radius: 4px;
             background: #fdedec;
             text-align: right;
+        }
+
+        .print-due-value {
+            display: none;
+            color: #000000;
+            font-weight: 800;
         }
 
         /* --- ২.৪ সিরিয়াল, দৈনিক ফিল্টার ও বাল্ক বক্স স্টাইল --- */
@@ -546,7 +552,7 @@
         /* --- ২.৫ PDF ক্লোন কন্টেইনার ও প্রিন্ট স্টাইল --- */
         .pdf-export-clone {
             background: #ffffff !important;
-            color: #2c3e50 !important;
+            color: #000000 !important;
             padding: 14px !important;
             width: 1120px !important;
             font-size: 11px !important;
@@ -585,12 +591,13 @@
         }
 
         .pdf-export-clone .due-inline-input {
-            border: none !important;
-            background: transparent !important;
-            padding: 0 !important;
-            width: 55px !important;
-            font-size: 10.5px !important;
-            color: #c0392b !important;
+            display: none !important;
+        }
+
+        .pdf-export-clone .print-due-value {
+            display: inline !important;
+            color: #000000 !important;
+            font-weight: 800 !important;
         }
 
         @page {
@@ -671,34 +678,40 @@
             th,
             td {
                 padding: 4px 5px !important;
-                border: 1px solid #ccc !important;
+                border: 1px solid #999 !important;
                 white-space: nowrap;
+                color: #000000 !important;
             }
 
             tfoot tr.bill-total-row td {
                 font-size: 10.5px !important;
                 padding: 5px !important;
+                color: #000000 !important;
             }
 
             .serial-badge {
                 padding: 1px 4px !important;
                 font-size: 9.5px !important;
                 border: 1px solid #bbb;
+                color: #000000 !important;
             }
 
             .due-inline-input {
-                border: none !important;
-                background: transparent !important;
-                padding: 0 !important;
-                width: 52px !important;
-                font-size: 10px !important;
-                color: #c0392b !important;
+                display: none !important;
+            }
+
+            .print-due-value {
+                display: inline !important;
+                color: #000000 !important;
+                font-weight: 800 !important;
+                font-size: 10.5px !important;
             }
 
             body {
                 background: white !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                color: #000000 !important;
             }
 
             .container {
@@ -1209,6 +1222,7 @@
     let localSaveTimers = {};
     let dueSyncTimers = {};
     let toastTimer = null;
+    let pendingDueDrafts = {};
 
     function showToast(message, durationMs = 2800) {
         const toast = document.getElementById('saveToast');
@@ -1292,9 +1306,16 @@
         attachRealtimeListeners();
     });
 
+    function hasActiveDueInputFocus() {
+        const active = document.activeElement;
+        return Boolean(active && active.classList && active.classList.contains('due-inline-input'));
+    }
+
     function scheduleFullRender() {
         if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
         renderDebounceTimer = setTimeout(() => {
+            if (hasActiveDueInputFocus()) return;
+
             const countEl = document.getElementById('totalMemberCount');
             if (countEl) countEl.textContent = `${Object.keys(membersCache).length} জন`;
 
@@ -1306,7 +1327,7 @@
             loadDailyAttendance();
             calculateMonthlyBill();
             renderDayByDayReport();
-        }, 30);
+        }, 40);
     }
 
     function getSelectedMonth() {
@@ -1388,7 +1409,13 @@
         });
 
         db.ref('members').on('value', snap => {
-            membersCache = snap.exists() ? snap.val() : {};
+            const incoming = snap.exists() ? snap.val() : {};
+            Object.keys(pendingDueDrafts).forEach(k => {
+                if (incoming[k] !== undefined) {
+                    incoming[k].due = Number(pendingDueDrafts[k]) || 0;
+                }
+            });
+            membersCache = incoming;
             writeLocalCache('members', membersCache);
             scheduleFullRender();
         });
@@ -1943,22 +1970,43 @@
     }
 
     /* ---------------------------------------------------------
-       ৪.৭ মাসিক বিল হিসাব ও WhatsApp (বিল + Paid মেসেজ)
+       ৪.৭ মাসিক বিল হিসাব, বকেয়া এডিট ও WhatsApp (বিল + Paid)
        --------------------------------------------------------- */
     function handleInlineDueChange(mKey, rawValue) {
         if (!membersCache[mKey]) return;
-        const parsedDue = Number(rawValue);
+        const trimmed = String(rawValue ?? '').trim();
+        const parsedDue = trimmed === '' ? 0 : Number(trimmed);
         const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
 
+        pendingDueDrafts[mKey] = safeDue;
         membersCache[mKey].due = safeDue;
         writeLocalCache('members', membersCache);
         calculateMonthlyBill(mKey);
 
         if (dueSyncTimers[mKey]) clearTimeout(dueSyncTimers[mKey]);
         dueSyncTimers[mKey] = setTimeout(() => {
-            db.ref(`members/${mKey}/due`).set(safeDue).catch(() => {});
-            showToast('বকেয়া আপডেট হয়েছে।');
-        }, 250);
+            db.ref(`members/${mKey}/due`).set(safeDue)
+                .then(() => {
+                    delete pendingDueDrafts[mKey];
+                })
+                .catch(() => {});
+        }, 400);
+    }
+
+    function commitInlineDueBlur(mKey, inputEl) {
+        if (!inputEl || !membersCache[mKey]) return;
+        const parsedDue = Number(inputEl.value);
+        const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
+        inputEl.value = safeDue;
+        pendingDueDrafts[mKey] = safeDue;
+        membersCache[mKey].due = safeDue;
+        writeLocalCache('members', membersCache);
+        calculateMonthlyBill(mKey);
+        db.ref(`members/${mKey}/due`).set(safeDue)
+            .then(() => {
+                delete pendingDueDrafts[mKey];
+            })
+            .catch(() => {});
     }
 
     function calculateMonthlyBill(activeDueKey = null) {
@@ -1980,6 +2028,10 @@
         let totalEggQtyAll = 0;
 
         sortedEntries.forEach(([key, mObj], idx) => {
+            const effectiveDue = pendingDueDrafts[key] !== undefined
+                ? Number(pendingDueDrafts[key]) || 0
+                : (Number(mObj.due) || 0);
+
             memberStats[key] = {
                 displayId: getMemberDisplayId(mObj, idx),
                 name: mObj.name || '',
@@ -1987,7 +2039,7 @@
                 meal: 0,
                 breakfast: 0,
                 egg: 0,
-                due: Number(mObj.due) || 0
+                due: effectiveDue
             };
         });
 
@@ -2034,6 +2086,9 @@
                 const eggBill = st.egg * eggRateCache;
                 const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
 
+                const printDueEl = tr.querySelector('.print-due-value');
+                if (printDueEl) printDueEl.textContent = `৳ ${st.due.toFixed(2)}`;
+
                 const totalCell = tr.querySelector('.row-total-payable');
                 if (totalCell) totalCell.innerHTML = `<strong>৳ ${totalPayable.toFixed(2)}</strong>`;
             });
@@ -2061,7 +2116,8 @@
                     <td>৳ ${breakfastBill.toFixed(2)}</td>
                     <td>৳ ${eggBill.toFixed(2)}</td>
                     <td>
-                        <input type="number" step="0.01" class="due-inline-input" value="${st.due}" oninput="handleInlineDueChange('${mKey}', this.value)">
+                        <input type="number" step="0.01" class="due-inline-input" value="${st.due}" oninput="handleInlineDueChange('${mKey}', this.value)" onblur="commitInlineDueBlur('${mKey}', this)">
+                        <span class="print-due-value">৳ ${st.due.toFixed(2)}</span>
                     </td>
                     <td class="row-total-payable"><strong>৳ ${totalPayable.toFixed(2)}</strong></td>
                     <td class="print-only-col"></td>
