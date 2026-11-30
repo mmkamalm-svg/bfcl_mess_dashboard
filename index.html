@@ -830,6 +830,15 @@
                         </tr>
                     </thead>
                     <tbody id="bazarListTableBody"></tbody>
+                    <tfoot>
+                        <tr class="bill-total-row">
+                            <td>মোট (Total):</td>
+                            <td id="bazarFooterTotalMain" style="color: #0e6251;">৳ ০</td>
+                            <td id="bazarFooterTotalBreakfast" style="color: #b9770e;">৳ ০</td>
+                            <td id="bazarFooterGrandTotal" style="color: #2c3e50; font-size: 13.5px;">৳ ০</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>
@@ -1507,8 +1516,16 @@
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">এই মাসে কোনো বাজার এন্ট্রি নেই।</td></tr>`;
         }
 
+        const grandBazarTotal = totalMain + totalBreakfast;
         document.getElementById('totalMainBazarDisplay').textContent = `৳ ${totalMain.toLocaleString()}`;
         document.getElementById('totalBreakfastBazarDisplay').textContent = `৳ ${totalBreakfast.toLocaleString()}`;
+
+        const footerMain = document.getElementById('bazarFooterTotalMain');
+        const footerBreak = document.getElementById('bazarFooterTotalBreakfast');
+        const footerGrand = document.getElementById('bazarFooterGrandTotal');
+        if (footerMain) footerMain.textContent = `৳ ${totalMain.toLocaleString()}`;
+        if (footerBreak) footerBreak.textContent = `৳ ${totalBreakfast.toLocaleString()}`;
+        if (footerGrand) footerGrand.textContent = `৳ ${grandBazarTotal.toLocaleString()}`;
     }
 
     /* ---------------------------------------------------------
