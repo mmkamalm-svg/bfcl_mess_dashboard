@@ -5,18 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>অফিস মেস ম্যানেজমেন্ট ড্যাশবোর্ড</title>
 
-    <!-- =========================================================
-         ১. এক্সটার্নাল লাইব্রেরি (Firebase SDK + Optional html2canvas)
-         ========================================================= -->
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
 
-    <!-- =========================================================
-         ২. CSS স্টাইল সেকশন (পেইজের রঙ, লেআউট, টেবিল ও প্রিন্ট স্টাইল)
-         ========================================================= -->
     <style>
-        /* --- ২.১ কালার ভেরিয়েবল ও বেসিক পেজ স্টাইল --- */
         :root {
             --primary-color: #2c3e50;
             --secondary-color: #1abc9c;
@@ -35,7 +28,7 @@
         }
 
         .container {
-            max-width: 1300px;
+            max-width: 1360px;
             margin: auto;
         }
 
@@ -48,7 +41,6 @@
             margin-bottom: 15px;
         }
 
-        /* --- ২.২ টপ বার (মাস সিলেক্টর ও সার্চ) এবং ট্যাব স্টাইল --- */
         .top-bar-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -137,7 +129,6 @@
             display: block;
         }
 
-        /* --- ২.৩ ফর্ম, বাটন, মোবাইল কোড ব্যাজ ও টেবিল স্টাইল --- */
         .form-group {
             margin-bottom: 15px;
         }
@@ -202,6 +193,27 @@
             color: #566573;
         }
 
+        .status-active-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            background: #d4efdf;
+            color: #196f3d;
+        }
+
+        .status-inactive-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            background: #f2f4f4;
+            color: #7f8c8d;
+            border: 1px solid #d5dbdb;
+        }
+
         button.action-btn {
             background: var(--secondary-color);
             color: white;
@@ -228,10 +240,6 @@
             font-size: 13.5px;
         }
 
-        .pdf-download-btn:hover {
-            opacity: 0.92;
-        }
-
         .wa-pdf-share-btn {
             background: #25D366;
             color: white;
@@ -243,8 +251,15 @@
             font-size: 13.5px;
         }
 
-        .wa-pdf-share-btn:hover {
-            opacity: 0.92;
+        .carry-due-btn {
+            background: #8e44ad;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
         }
 
         .wa-paid-btn {
@@ -258,11 +273,6 @@
             font-size: 11.5px;
         }
 
-        .wa-paid-btn:hover {
-            opacity: 0.92;
-        }
-
-        /* প্রিন্ট ও PDF হেডার (স্ক্রিনে লুকানো থাকবে, শুধু প্রিন্ট ও PDF-এ দেখাবে) */
         .print-month-banner {
             display: none;
             text-align: center;
@@ -275,7 +285,6 @@
             margin: 0;
             font-size: 18px;
             color: #2c3e50;
-            letter-spacing: 0.5px;
         }
 
         .print-month-banner h3 {
@@ -283,7 +292,6 @@
             font-size: 15px;
             color: #0e6251;
             text-transform: uppercase;
-            letter-spacing: 1px;
         }
 
         table {
@@ -299,7 +307,7 @@
 
         th,
         td {
-            padding: 9px 10px;
+            padding: 8px 9px;
             text-align: left;
             border-bottom: 1px solid #ddd;
             color: #2c3e50;
@@ -324,12 +332,8 @@
             overflow-x: auto;
         }
 
-        .print-only-col {
-            display: none;
-        }
-
         .due-inline-input {
-            width: 85px;
+            width: 82px;
             padding: 4px 6px;
             font-size: 12px;
             font-weight: bold;
@@ -340,13 +344,24 @@
             text-align: right;
         }
 
-        .print-due-value {
+        .paid-inline-input {
+            width: 85px;
+            padding: 4px 6px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #196f3d;
+            border: 1px solid #a9dfbf;
+            border-radius: 4px;
+            background: #eafaf1;
+            text-align: right;
+        }
+
+        .print-only-value {
             display: none;
             color: #000000;
             font-weight: 800;
         }
 
-        /* --- ২.৪ সিরিয়াল, দৈনিক ফিল্টার ও বাল্ক বক্স স্টাইল --- */
         .serial-check-cell {
             display: inline-flex;
             align-items: center;
@@ -549,12 +564,11 @@
             max-width: 90%;
         }
 
-        /* --- ২.৫ PDF ক্লোন কন্টেইনার ও প্রিন্ট স্টাইল --- */
         .pdf-export-clone {
             background: #ffffff !important;
             color: #000000 !important;
             padding: 14px !important;
-            width: 1120px !important;
+            width: 1180px !important;
             font-size: 11px !important;
         }
 
@@ -564,12 +578,6 @@
 
         .pdf-export-clone .print-month-banner {
             display: block !important;
-        }
-
-        .pdf-export-clone .print-only-col {
-            display: table-cell !important;
-            min-width: 65px;
-            border: 1px solid #999 !important;
         }
 
         .pdf-export-clone .table-responsive {
@@ -590,19 +598,18 @@
             white-space: nowrap;
         }
 
-        .pdf-export-clone .due-inline-input {
+        .pdf-export-clone .due-inline-input,
+        .pdf-export-clone .paid-inline-input {
             display: none !important;
         }
 
-        .pdf-export-clone .print-due-value {
+        .pdf-export-clone .print-only-value {
             display: inline !important;
-            color: #000000 !important;
-            font-weight: 800 !important;
         }
 
         @page {
             size: A4 landscape;
-            margin: 8mm;
+            margin: 10mm;
         }
 
         @media print {
@@ -641,12 +648,6 @@
                 visibility: visible;
             }
 
-            .print-only-col {
-                display: table-cell !important;
-                min-width: 65px;
-                border: 1px solid #999 !important;
-            }
-
             .table-responsive {
                 overflow: visible !important;
             }
@@ -654,7 +655,8 @@
             table {
                 width: 100% !important;
                 table-layout: auto !important;
-                font-size: 10px !important;
+                font-size: 15px !important;
+                line-height: 1.5 !important;
                 box-shadow: none !important;
                 overflow: visible !important;
             }
@@ -673,38 +675,40 @@
             tfoot tr.bill-total-row {
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
+                height: auto !important;
             }
 
             th,
             td {
-                padding: 4px 5px !important;
-                border: 1px solid #999 !important;
+                padding: 11px 9px !important;
+                border: 1px solid #888 !important;
                 white-space: nowrap;
                 color: #000000 !important;
+                font-size: 14.5px !important;
+                line-height: 1.45 !important;
+                vertical-align: middle !important;
             }
 
-            tfoot tr.bill-total-row td {
-                font-size: 10.5px !important;
-                padding: 5px !important;
-                color: #000000 !important;
+            th {
+                padding: 12px 9px !important;
+                font-size: 15px !important;
             }
 
             .serial-badge {
-                padding: 1px 4px !important;
-                font-size: 9.5px !important;
-                border: 1px solid #bbb;
-                color: #000000 !important;
+                font-size: 13.5px !important;
+                padding: 4px 8px !important;
             }
 
-            .due-inline-input {
+            .due-inline-input,
+            .paid-inline-input {
                 display: none !important;
             }
 
-            .print-due-value {
+            .print-only-value {
                 display: inline !important;
                 color: #000000 !important;
                 font-weight: 800 !important;
-                font-size: 10.5px !important;
+                font-size: 14.5px !important;
             }
 
             body {
@@ -736,20 +740,16 @@
 </head>
 <body>
 
-<!-- =========================================================
-     ৩. HTML মার্কআপ সেকশন (পেইজের কাঠামো ও ৫টি ট্যাব)
-     ========================================================= -->
 <div id="saveToast" class="save-toast"></div>
 
 <div class="container">
     <header class="no-print">
         <h1>অফিস মেস ম্যানেজমেন্ট ড্যাশবোর্ড</h1>
         <h2>BAY FISHING CORPORATION LTD</h2>
-        <p>পৃথক মিল ও নাস্তা রেট এবং ডে-বাই-ডে রিপোর্ট</p>
+        <p>পৃথক মিল ও নাস্তা রেট, জমা-বকেয়া হিসাব ও ডে-বাই-ডে রিপোর্ট</p>
         <p>Md Mustafa Kamal</p>
     </header>
 
-    <!-- মাস সিলেক্টর ও গ্লোবাল সার্চ বার -->
     <div class="top-bar-grid no-print">
         <div class="bar-box">
             <label for="selectedMonth">📅 মাস:</label>
@@ -762,7 +762,6 @@
         </div>
     </div>
 
-    <!-- ট্যাব নেভিগেশন -->
     <div class="tabs no-print">
         <button type="button" class="tab-btn active" data-tab="dashboardTab" onclick="switchTab(event, 'dashboardTab')">ওভারভিউ ও বাজার</button>
         <button type="button" class="tab-btn" data-tab="dailyEntryTab" onclick="switchTab(event, 'dailyEntryTab')">দৈনিক মিল ও এন্ট্রি</button>
@@ -771,7 +770,6 @@
         <button type="button" class="tab-btn" data-tab="dayByDayTab" onclick="switchTab(event, 'dayByDayTab')">📆 ডে-বাই-ডে রিপোর্ট</button>
     </div>
 
-    <!-- ট্যাব ১: ওভারভিউ ও বাজার -->
     <div id="dashboardTab" class="tab-content active">
         <div class="card-grid">
             <div class="card" style="border-left: 4px solid #1abc9c;">
@@ -857,7 +855,6 @@
         </div>
     </div>
 
-    <!-- ট্যাব ২: দৈনিক মিল ও এন্ট্রি -->
     <div id="dailyEntryTab" class="tab-content">
         <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -941,17 +938,19 @@
         </div>
     </div>
 
-    <!-- ট্যাব ৩: সদস্য তালিকা ও প্রোফাইল -->
     <div id="membersTab" class="tab-content">
         <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <h3 id="formTitle" style="margin: 0;">নতুন সদস্য যোগ করুন</h3>
                 <button type="button" onclick="downloadCurrentPagePDF('Members_List')" class="pdf-download-btn no-print">📥 PDF ডাউনলোড করুন</button>
             </div>
+            <p style="font-size: 12.5px; color: #c0392b; font-weight: bold; margin: 8px 0 0 0;">
+                ⚠️ সতর্কতা: আগের মাসের কোনো সদস্য বর্তমান মাসে না থাকলে তাকে ডিলিট না করে স্ট্যাটাস "Inactive" রাখুন, যাতে পুরনো মাসের হিসাব নষ্ট না হয়।
+            </p>
             <br>
             <form onsubmit="saveMember(event)">
                 <input type="hidden" id="editingMemberKey" value="">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px;">
                     <div class="form-group">
                         <label>আইডি / সিরিয়াল নম্বর</label>
                         <input type="number" id="memberSerialNo" placeholder="যেমন: 1" min="1" step="1" required>
@@ -963,6 +962,13 @@
                     <div class="form-group">
                         <label>পদবী</label>
                         <input type="text" id="memberDesignation" placeholder="পদবী লিখুন" required>
+                    </div>
+                    <div class="form-group">
+                        <label>স্ট্যাটাস</label>
+                        <select id="memberStatus">
+                            <option value="active">সক্রিয় (Active)</option>
+                            <option value="inactive">নিষ্ক্রিয় / Inactive (মেসে অনুপস্থিত)</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label>মোবাইল নম্বর</label>
@@ -990,22 +996,21 @@
                             <th>আইডি</th>
                             <th>নাম</th>
                             <th>পদবী</th>
+                            <th>স্ট্যাটাস</th>
                             <th>মোবাইল ও কোড</th>
                             <th>অ্যাকশন</th>
                         </tr>
                     </thead>
                     <tbody id="memberListTable">
-                        <tr><td colspan="5" style="text-align:center;">ডাটা লোড হচ্ছে...</td></tr>
+                        <tr><td colspan="6" style="text-align:center;">ডাটা লোড হচ্ছে...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 
-    <!-- ট্যাব ৪: মাসিক বিল ও হিসাব -->
     <div id="monthlyBillTab" class="tab-content">
         <div class="card">
-            <!-- প্রিন্ট ও PDF-এ শুধু কোম্পানির নাম ও ইংরেজি মাসের নাম (যেমন: DECEMBER 2026) দেখাবে -->
             <div class="print-month-banner">
                 <h2>BAY FISHING CORPORATION LTD</h2>
                 <h3 id="printBillMonthHeading">DECEMBER 2026</h3>
@@ -1013,10 +1018,11 @@
 
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <div class="no-print">
-                    <h3>নির্বাচিত মাসের বিল ও পৃথক রেট হিসাব</h3>
-                    <p style="margin: 0;">মিল ও নাস্তার আলাদা রেট অনুযায়ী প্রতিটি সদস্যের হিসাব নিচে দেখানো হলো (প্রতি মাসের বকেয়া আলাদাভাবে সেভ হয়):</p>
+                    <h3>নির্বাচিত মাসের বিল, জমা ও বকেয়া হিসাব</h3>
+                    <p style="margin: 0;">মিল ও নাস্তার আলাদা রেট অনুযায়ী হিসাব, জমা এন্ট্রি, WhatsApp স্টেটমেন্ট এবং আগের মাসের বকেয়া আনার সুবিধা নিচে দেওয়া হলো:</p>
                 </div>
                 <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="carryForwardDueFromPreviousMonth()" class="carry-due-btn">⬅ আগের মাসের বকেয়া আনুন</button>
                     <button type="button" onclick="downloadCurrentPagePDF('Monthly_Bill_Report')" class="pdf-download-btn">📥 PDF ডাউনলোড করুন</button>
                     <button type="button" onclick="shareBillPdfOnWhatsApp()" class="wa-pdf-share-btn">📤 PDF তৈরি করে WhatsApp-এ পাঠান</button>
                     <button type="button" onclick="printAllMonthlyBills()" style="background: #e74c3c; color: white; border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 13.5px;">🖨️ সবার বিল প্রিন্ট করুন</button>
@@ -1057,6 +1063,10 @@
                     <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট বকেয়া বিল</span>
                     <strong id="summaryDueTotal" style="font-size: 15.5px; color: #e74c3c;">৳ ০.০০</strong>
                 </div>
+                <div>
+                    <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট জমা (Paid)</span>
+                    <strong id="summaryPaidTotal" style="font-size: 15.5px; color: #196f3d;">৳ ০.০০</strong>
+                </div>
                 <div style="background: #ebf5fb; padding: 5px 12px; border-radius: 6px;">
                     <span style="font-size: 12px; color: #1b4f72; display: block;">অ্যাডমিন মোট ক্যাশ পাবেন</span>
                     <strong id="summaryGrandTotal" style="font-size: 18px; color: #27ae60;">৳ ০.০০</strong>
@@ -1077,8 +1087,9 @@
                             <th>নাস্তা বিল (৳)</th>
                             <th>ডিম বিল (৳)</th>
                             <th style="background-color: #e74c3c; color: white;">বকেয়া (৳)</th>
-                            <th>মোট প্রদেয় (৳)</th>
-                            <th class="print-only-col">জমা/Paid</th>
+                            <th>মোট বিল (৳)</th>
+                            <th style="background-color: #1e8449; color: white;">জমা (৳)</th>
+                            <th>অবশিষ্ট বকেয়া (৳)</th>
                             <th class="no-print">অ্যাকশন</th>
                         </tr>
                     </thead>
@@ -1093,8 +1104,9 @@
                             <td id="billFooterTotalBreakfastBill">৳ ০.০০</td>
                             <td id="billFooterTotalEggBill">৳ ০.০০</td>
                             <td id="billFooterTotalDue" style="color: #e74c3c;">৳ ০.০০</td>
-                            <td id="billFooterGrandTotal" style="color: #c0392b; font-size: 13.5px;">৳ ০.০০</td>
-                            <td class="print-only-col"></td>
+                            <td id="billFooterGrandTotal" style="color: #2c3e50; font-size: 13px;">৳ ০.০০</td>
+                            <td id="billFooterTotalPaid" style="color: #196f3d; font-size: 13px;">৳ ০.০০</td>
+                            <td id="billFooterRemainingDue" style="color: #c0392b; font-size: 13.5px;">৳ ০.০০</td>
                             <td class="no-print"></td>
                         </tr>
                     </tfoot>
@@ -1103,7 +1115,6 @@
         </div>
     </div>
 
-    <!-- ট্যাব ৫: ডে-বাই-ডে রিপোর্ট -->
     <div id="dayByDayTab" class="tab-content">
         <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -1163,7 +1174,6 @@
     </div>
 </div>
 
-<!-- আলাদা মেম্বার স্টেটমেন্ট প্রিন্ট মোডাল -->
 <div id="printModal" style="display:none; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif;">
     <div style="text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; margin-bottom: 15px;">
         <h2>অফিস মেস ম্যানেজমেন্ট</h2>
@@ -1188,13 +1198,7 @@
     </div>
 </div>
 
-<!-- =========================================================
-     ৪. JAVASCRIPT লজিক সেকশন (মাসভিত্তিক বকেয়া, ক্যাশ, Firebase ও PDF)
-     ========================================================= -->
 <script>
-    /* ---------------------------------------------------------
-       ৪.১ Firebase কনফিগারেশন ও লোকাল ক্যাশ হেল্পার
-       --------------------------------------------------------- */
     const firebaseConfig = {
         apiKey: "AIzaSyC8XsHNtHR8qANHFwQXovrOS24iJlKLgtk",
         authDomain: "bfcl-mess-2026.firebaseapp.com",
@@ -1216,14 +1220,17 @@
     let bazarCache = {};
     let attendanceCache = {};
     let dueByMonthCache = {};
+    let paidByMonthCache = {};
     let eggRateCache = 12;
     let leftoverBazarCache = {};
     let dailyFilterMode = 'all';
     let renderDebounceTimer = null;
     let localSaveTimers = {};
     let dueSyncTimers = {};
+    let paidSyncTimers = {};
     let toastTimer = null;
     let pendingDueDrafts = {};
+    let pendingPaidDrafts = {};
 
     function showToast(message, durationMs = 2800) {
         const toast = document.getElementById('saveToast');
@@ -1287,9 +1294,30 @@
         return 0;
     }
 
-    /* ---------------------------------------------------------
-       ৪.২ পেজ শুরু, মাস পরিবর্তন, ট্যাব ও রিয়েল-টাইম সিঙ্ক
-       --------------------------------------------------------- */
+    function getMemberPaidForMonth(yyyyMm, mKey) {
+        const draftKey = `${yyyyMm}__${mKey}`;
+        if (pendingPaidDrafts[draftKey] !== undefined) {
+            return Number(pendingPaidDrafts[draftKey]) || 0;
+        }
+        if (paidByMonthCache?.[yyyyMm] && paidByMonthCache[yyyyMm][mKey] !== undefined) {
+            return Number(paidByMonthCache[yyyyMm][mKey]) || 0;
+        }
+        return 0;
+    }
+
+    function getPreviousMonthKey(yyyyMm) {
+        const parts = String(yyyyMm || '').split('-');
+        let y = Number(parts[0]);
+        let m = Number(parts[1]);
+        if (!y || !m) return '';
+        m -= 1;
+        if (m < 1) {
+            m = 12;
+            y -= 1;
+        }
+        return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         const now = new Date();
         const yyyy = now.getFullYear();
@@ -1308,6 +1336,7 @@
         eggRateCache = Number(readLocalCache('eggRate', 12)) || 12;
         leftoverBazarCache = readLocalCache('leftoverBazar', {});
         dueByMonthCache = readLocalCache('dueByMonth', {});
+        paidByMonthCache = readLocalCache('paidByMonth', {});
         membersCache = readLocalCache('members', {});
         bazarCache = readLocalCache('bazar', {});
         attendanceCache = readLocalCache('attendance', {});
@@ -1322,15 +1351,19 @@
         attachRealtimeListeners();
     });
 
-    function hasActiveDueInputFocus() {
+    function hasActiveBillInputFocus() {
         const active = document.activeElement;
-        return Boolean(active && active.classList && active.classList.contains('due-inline-input'));
+        return Boolean(
+            active &&
+            active.classList &&
+            (active.classList.contains('due-inline-input') || active.classList.contains('paid-inline-input'))
+        );
     }
 
     function scheduleFullRender() {
         if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
         renderDebounceTimer = setTimeout(() => {
-            if (hasActiveDueInputFocus()) return;
+            if (hasActiveBillInputFocus()) return;
 
             const countEl = document.getElementById('totalMemberCount');
             if (countEl) countEl.textContent = `${Object.keys(membersCache).length} জন`;
@@ -1433,9 +1466,19 @@
             });
             dueByMonthCache = incoming;
             writeLocalCache('dueByMonth', dueByMonthCache);
-            if (!hasActiveDueInputFocus()) {
-                calculateMonthlyBill();
-            }
+            if (!hasActiveBillInputFocus()) calculateMonthlyBill();
+        });
+
+        db.ref('paidByMonth').on('value', snap => {
+            const incoming = snap.exists() ? (snap.val() || {}) : {};
+            Object.keys(pendingPaidDrafts).forEach(draftKey => {
+                const [pMonth, pMemberKey] = draftKey.split('__');
+                if (!incoming[pMonth]) incoming[pMonth] = {};
+                incoming[pMonth][pMemberKey] = Number(pendingPaidDrafts[draftKey]) || 0;
+            });
+            paidByMonthCache = incoming;
+            writeLocalCache('paidByMonth', paidByMonthCache);
+            if (!hasActiveBillInputFocus()) calculateMonthlyBill();
         });
 
         db.ref('members').on('value', snap => {
@@ -1478,9 +1521,6 @@
         db.ref(`settings/leftoverBazar/${m}`).set(val).catch(() => {});
     }
 
-    /* ---------------------------------------------------------
-       ৪.৩ বাজার ম্যানেজমেন্ট ফাংশনসমূহ
-       --------------------------------------------------------- */
     function saveBazar(e) {
         e.preventDefault();
         const dateVal = document.getElementById('bazarDate').value;
@@ -1538,10 +1578,7 @@
         let totalMain = 0;
         let totalBreakfast = 0;
 
-        const dates = Object.keys(bazarCache)
-            .filter(d => d.startsWith(m))
-            .sort();
-
+        const dates = Object.keys(bazarCache).filter(d => d.startsWith(m)).sort();
         dates.forEach(d => {
             const rowData = bazarCache[d];
             const mainB = Number(rowData.mainBazar) || 0;
@@ -1567,48 +1604,22 @@
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">এই মাসে কোনো বাজার এন্ট্রি নেই।</td></tr>`;
         }
 
-        const grandBazarTotal = totalMain + totalBreakfast;
         document.getElementById('totalMainBazarDisplay').textContent = `৳ ${totalMain.toLocaleString()}`;
         document.getElementById('totalBreakfastBazarDisplay').textContent = `৳ ${totalBreakfast.toLocaleString()}`;
-
-        const footerMain = document.getElementById('bazarFooterTotalMain');
-        const footerBreak = document.getElementById('bazarFooterTotalBreakfast');
-        const footerGrand = document.getElementById('bazarFooterGrandTotal');
-        if (footerMain) footerMain.textContent = `৳ ${totalMain.toLocaleString()}`;
-        if (footerBreak) footerBreak.textContent = `৳ ${totalBreakfast.toLocaleString()}`;
-        if (footerGrand) footerGrand.textContent = `৳ ${grandBazarTotal.toLocaleString()}`;
+        document.getElementById('bazarFooterTotalMain').textContent = `৳ ${totalMain.toLocaleString()}`;
+        document.getElementById('bazarFooterTotalBreakfast').textContent = `৳ ${totalBreakfast.toLocaleString()}`;
+        document.getElementById('bazarFooterGrandTotal').textContent = `৳ ${(totalMain + totalBreakfast).toLocaleString()}`;
     }
 
-    /* ---------------------------------------------------------
-       ৪.৪ মোবাইল নম্বর ভ্যালিডেশন ও ইউনিক কোড জেনারেটর
-       --------------------------------------------------------- */
     function analyzePhoneNumber(rawPhone) {
         const trimmed = String(rawPhone || '').trim();
         if (!trimmed) {
-            return {
-                state: 'empty',
-                isValid: true,
-                normalized: '',
-                uniqueCode: 'NO-NUM',
-                message: 'নম্বর খালি আছে (ঐচ্ছিক)'
-            };
+            return { state: 'empty', isValid: true, normalized: '', uniqueCode: 'NO-NUM', message: 'নম্বর খালি আছে (ঐচ্ছিক)' };
         }
-
         let digits = trimmed.replace(/[^0-9]/g, '');
-        if (digits.startsWith('880') && digits.length === 13) {
-            digits = digits.slice(2);
-        }
+        if (digits.startsWith('880') && digits.length === 13) digits = digits.slice(2);
 
-        const operatorMap = {
-            '013': 'GP',
-            '017': 'GP',
-            '014': 'BL',
-            '019': 'BL',
-            '018': 'RB',
-            '016': 'AT',
-            '015': 'TT'
-        };
-
+        const operatorMap = { '013': 'GP', '017': 'GP', '014': 'BL', '019': 'BL', '018': 'RB', '016': 'AT', '015': 'TT' };
         const prefix3 = digits.slice(0, 3);
         const opTag = operatorMap[prefix3] || 'UNK';
 
@@ -1620,33 +1631,16 @@
         const checkSum = Math.abs(hash % 90 + 10);
 
         if (/^01[3-9][0-9]{8}$/.test(digits)) {
-            return {
-                state: 'valid',
-                isValid: true,
-                normalized: digits,
-                uniqueCode: `OK-${opTag}-${digits.slice(-4)}-${checkSum}`,
-                message: `সঠিক নম্বর (${opTag})`
-            };
+            return { state: 'valid', isValid: true, normalized: digits, uniqueCode: `OK-${opTag}-${digits.slice(-4)}-${checkSum}`, message: `সঠিক নম্বর (${opTag})` };
         }
 
         let reason = '১১ ডিজিট হতে হবে';
-        if (digits.length > 0 && !digits.startsWith('01')) {
-            reason = '01 দিয়ে শুরু হতে হবে';
-        } else if (digits.length >= 3 && !operatorMap[prefix3]) {
-            reason = `${prefix3} অপারেটর কোড সঠিক নয়`;
-        } else if (digits.length > 11) {
-            reason = `${digits.length} ডিজিট (বেশি হয়ে গেছে)`;
-        } else if (digits.length > 0 && digits.length < 11) {
-            reason = `${digits.length}/11 ডিজিট (অসম্পূর্ণ)`;
-        }
+        if (digits.length > 0 && !digits.startsWith('01')) reason = '01 দিয়ে শুরু হতে হবে';
+        else if (digits.length >= 3 && !operatorMap[prefix3]) reason = `${prefix3} অপারেটর কোড সঠিক নয়`;
+        else if (digits.length > 11) reason = `${digits.length} ডিজিট (বেশি হয়ে গেছে)`;
+        else if (digits.length > 0 && digits.length < 11) reason = `${digits.length}/11 ডিজিট (অসম্পূর্ণ)`;
 
-        return {
-            state: 'invalid',
-            isValid: false,
-            normalized: digits,
-            uniqueCode: `ERR-${digits.slice(0, 4) || 'BAD'}-${checkSum}`,
-            message: `ভুল নম্বর: ${reason}`
-        };
+        return { state: 'invalid', isValid: false, normalized: digits, uniqueCode: `ERR-${digits.slice(0, 4) || 'BAD'}-${checkSum}`, message: `ভুল নম্বর: ${reason}` };
     }
 
     function validateAndCodePhone() {
@@ -1679,9 +1673,6 @@
         }
     }
 
-    /* ---------------------------------------------------------
-       ৪.৫ সদস্য প্রোফাইল, আইডি/সিরিয়াল ও রি-সিরিয়াল ফাংশনসমূহ
-       --------------------------------------------------------- */
     function getSortedMemberEntries() {
         return Object.entries(membersCache).sort((a, b) => {
             const keyA = a[0], valA = a[1] || {};
@@ -1722,6 +1713,7 @@
         const serialNo = Number(document.getElementById('memberSerialNo').value);
         const name = document.getElementById('memberName').value.trim();
         const designation = document.getElementById('memberDesignation').value.trim();
+        const status = document.getElementById('memberStatus').value || 'active';
         const phone = document.getElementById('memberPhone').value.trim();
 
         if (!name || !designation) return;
@@ -1733,14 +1725,14 @@
             if (!proceed) return;
         }
 
-        const payload = { serialNo, name, designation, phone };
+        const payload = { serialNo, name, designation, status, phone };
         const targetKey = key || db.ref('members').push().key;
 
         membersCache[targetKey] = Object.assign({}, membersCache[targetKey] || {}, payload);
         writeLocalCache('members', membersCache);
         resetMemberForm();
         scheduleFullRender();
-        showToast('সদস্য তথ্য ও আইডি সেভ হয়েছে।');
+        showToast('সদস্য তথ্য সেভ হয়েছে।');
 
         db.ref(`members/${targetKey}`).update(payload).catch(() => {});
     }
@@ -1756,19 +1748,37 @@
         document.getElementById('memberSerialNo').value = currentId;
         document.getElementById('memberName').value = m.name || '';
         document.getElementById('memberDesignation').value = m.designation || '';
+        document.getElementById('memberStatus').value = m.status || 'active';
         document.getElementById('memberPhone').value = m.phone || '';
-        document.getElementById('formTitle').textContent = 'সদস্য তথ্য ও আইডি এডিট করুন';
+        document.getElementById('formTitle').textContent = 'সদস্য তথ্য এডিট করুন';
         document.getElementById('formSubmitBtn').textContent = 'আপডেট করুন';
         document.getElementById('cancelEditBtn').style.display = 'inline-block';
         validateAndCodePhone();
     }
 
+    function toggleMemberStatus(key) {
+        const m = membersCache[key];
+        if (!m) return;
+        const nextStatus = (m.status === 'inactive') ? 'active' : 'inactive';
+        membersCache[key].status = nextStatus;
+        writeLocalCache('members', membersCache);
+        scheduleFullRender();
+        showToast(`${m.name} এখন ${nextStatus === 'inactive' ? 'Inactive (নিষ্ক্রিয়)' : 'Active (সক্রিয়)'}।`);
+        db.ref(`members/${key}/status`).set(nextStatus).catch(() => {});
+    }
+
     function deleteMember(key) {
-        if (!confirm('এই সদস্যকে তালিকা থেকে মুছে ফেলতে চান?')) return;
+        const m = membersCache[key];
+        const mName = m?.name || 'এই সদস্য';
+        const confirmed = confirm(
+            `⚠️ সতর্কতা!\n\n"${mName}"-কে তালিকা থেকে ডিলিট করলে আগের মাসের তালিকা ও রেফারেন্সে গড়মিল হতে পারে।\n\nশুধু বর্তমান মাসে না থাকলে ডিলিট না করে "Inactive" রাখা ভালো।\n\nতবুও কি স্থায়ীভাবে ডিলিট করতে চান?`
+        );
+        if (!confirmed) return;
+
         delete membersCache[key];
         writeLocalCache('members', membersCache);
         scheduleFullRender();
-        showToast('সদস্য তালিকা থেকে মুছে ফেলা হয়েছে।');
+        showToast(`${mName} তালিকা থেকে মুছে ফেলা হয়েছে।`);
         db.ref(`members/${key}`).remove().catch(() => {});
     }
 
@@ -1776,6 +1786,7 @@
         document.getElementById('editingMemberKey').value = '';
         document.getElementById('memberName').value = '';
         document.getElementById('memberDesignation').value = '';
+        document.getElementById('memberStatus').value = 'active';
         document.getElementById('memberPhone').value = '';
         document.getElementById('formTitle').textContent = 'নতুন সদস্য যোগ করুন';
         document.getElementById('formSubmitBtn').textContent = 'সদস্য যুক্ত করুন';
@@ -1786,9 +1797,7 @@
 
     function reserialMembers() {
         const sortedEntries = getSortedMemberEntries();
-        if (sortedEntries.length === 0) {
-            return showToast('রি-সিরিয়াল করার মতো কোনো সদস্য নেই।');
-        }
+        if (sortedEntries.length === 0) return showToast('রি-সিরিয়াল করার মতো কোনো সদস্য নেই।');
 
         const ok = confirm(`বর্তমান ক্রম অনুযায়ী ${sortedEntries.length} জন সদস্যের আইডি/সিরিয়াল নম্বর নতুন করে 1 থেকে ${sortedEntries.length} পর্যন্ত সেট করতে চান?`);
         if (!ok) return;
@@ -1803,7 +1812,6 @@
         writeLocalCache('members', membersCache);
         scheduleFullRender();
         showToast('সকল সদস্যের আইডি 1 থেকে ক্রমানুসারে আপডেট হয়েছে।');
-
         db.ref('members').update(updates).catch(() => {});
     }
 
@@ -1815,38 +1823,42 @@
         const sortedEntries = getSortedMemberEntries();
         sortedEntries.forEach(([key, m], idx) => {
             const displayId = getMemberDisplayId(m, idx);
+            const isInactive = m.status === 'inactive';
+            const statusHtml = isInactive
+                ? `<span class="status-inactive-pill">Inactive</span>`
+                : `<span class="status-active-pill">Active</span>`;
+
             const phoneText = m.phone || '-';
             const pInfo = analyzePhoneNumber(m.phone);
             const codeClass = pInfo.state === 'valid' ? 'badge-valid' : (pInfo.state === 'invalid' ? 'badge-invalid' : 'badge-neutral');
 
             const tr = document.createElement('tr');
             tr.className = 'searchable-row';
-            tr.dataset.searchText = `${displayId} ${m.name || ''} ${m.designation || ''} ${phoneText} ${pInfo.uniqueCode}`.toLowerCase();
+            tr.dataset.searchText = `${displayId} ${m.name || ''} ${m.designation || ''} ${m.status || 'active'} ${phoneText} ${pInfo.uniqueCode}`.toLowerCase();
             tr.innerHTML = `
                 <td><span class="serial-badge">#${displayId}</span></td>
                 <td>${m.name || ''}</td>
                 <td>${m.designation || ''}</td>
+                <td>${statusHtml}</td>
                 <td>
                     <span>${phoneText}</span>
                     <span class="phone-code-badge ${codeClass}" style="margin-left:6px;">${pInfo.uniqueCode}</span>
                 </td>
-                <td>
-                    <button type="button" onclick="editMember('${key}')" style="padding:4px 8px; cursor:pointer;">এডিট</button>
-                    <button type="button" onclick="deleteMember('${key}')" style="padding:4px 8px; background:#e74c3c; color:white; border:none; border-radius:3px; cursor:pointer;">ডিলিট</button>
+                <td style="white-space:nowrap;">
+                    <button type="button" onclick="editMember('${key}')" style="padding:4px 8px; cursor:pointer; margin-right:3px;">এডিট</button>
+                    <button type="button" onclick="toggleMemberStatus('${key}')" style="padding:4px 8px; background:${isInactive ? '#27ae60' : '#7f8c8d'}; color:white; border:none; border-radius:3px; cursor:pointer; margin-right:3px; font-size:11.5px;">${isInactive ? 'Active করুন' : 'Inactive করুন'}</button>
+                    <button type="button" onclick="deleteMember('${key}')" style="padding:4px 8px; background:#e74c3c; color:white; border:none; border-radius:3px; cursor:pointer; font-size:11.5px;">ডিলিট</button>
                 </td>
             `;
             tbody.appendChild(tr);
         });
 
         if (sortedEntries.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">কোনো সদস্য যোগ করা হয়নি।</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">কোনো সদস্য যোগ করা হয়নি।</td></tr>`;
         }
         filterTablesBySearch();
     }
 
-    /* ---------------------------------------------------------
-       ৪.৬ দৈনিক মিল এন্ট্রি, ফিল্টার ও বাল্ক আপডেট
-       --------------------------------------------------------- */
     function setDailyFilter(mode) {
         dailyFilterMode = mode;
         document.querySelectorAll('.filter-chip-btn').forEach(b => b.classList.remove('active'));
@@ -1862,7 +1874,7 @@
         if (!dateVal || !tbody) return;
 
         const dayData = attendanceCache[dateVal] || {};
-        const sortedEntries = getSortedMemberEntries();
+        const sortedEntries = getSortedMemberEntries().filter(([, m]) => m.status !== 'inactive');
         tbody.innerHTML = '';
 
         let missingCount = 0;
@@ -1992,99 +2004,45 @@
         }
     }
 
-    /* ---------------------------------------------------------
-       ৪.৭ মাসিক বিল হিসাব, মাসভিত্তিক বকেয়া এডিট ও WhatsApp
-       --------------------------------------------------------- */
-    function handleInlineDueChange(mKey, rawValue) {
-        const monthVal = getSelectedMonth();
-        if (!membersCache[mKey]) return;
-
-        const trimmed = String(rawValue ?? '').trim();
-        const parsedDue = trimmed === '' ? 0 : Number(trimmed);
-        const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
-
-        const draftKey = `${monthVal}__${mKey}`;
-        pendingDueDrafts[draftKey] = safeDue;
-
-        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
-        dueByMonthCache[monthVal][mKey] = safeDue;
-        writeLocalCache('dueByMonth', dueByMonthCache);
-
-        calculateMonthlyBill(mKey);
-
-        if (dueSyncTimers[draftKey]) clearTimeout(dueSyncTimers[draftKey]);
-        dueSyncTimers[draftKey] = setTimeout(() => {
-            db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeDue)
-                .then(() => {
-                    delete pendingDueDrafts[draftKey];
-                })
-                .catch(() => {});
-        }, 400);
-    }
-
-    function commitInlineDueBlur(mKey, inputEl) {
-        const monthVal = getSelectedMonth();
-        if (!inputEl || !membersCache[mKey]) return;
-
-        const parsedDue = Number(inputEl.value);
-        const safeDue = isNaN(parsedDue) ? 0 : parsedDue;
-        inputEl.value = safeDue;
-
-        const draftKey = `${monthVal}__${mKey}`;
-        pendingDueDrafts[draftKey] = safeDue;
-
-        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
-        dueByMonthCache[monthVal][mKey] = safeDue;
-        writeLocalCache('dueByMonth', dueByMonthCache);
-
-        calculateMonthlyBill(mKey);
-        db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeDue)
-            .then(() => {
-                delete pendingDueDrafts[draftKey];
-            })
-            .catch(() => {});
-    }
-
-    function calculateMonthlyBill(activeDueKey = null) {
-        const m = getSelectedMonth();
-        const tbody = document.getElementById('monthlyBillTableBody');
-        if (!tbody) return;
-
+    function computeMonthBillData(yyyyMm) {
         let mainBazarTotal = 0;
         let breakfastBazarTotal = 0;
-        Object.keys(bazarCache).filter(d => d.startsWith(m)).forEach(d => {
+        Object.keys(bazarCache).filter(d => d.startsWith(yyyyMm)).forEach(d => {
             mainBazarTotal += Number(bazarCache[d].mainBazar) || 0;
             breakfastBazarTotal += Number(bazarCache[d].breakfastBazar) || 0;
         });
 
         const sortedEntries = getSortedMemberEntries();
-        const memberStats = {};
+        const statsByKey = {};
         let totalMealsAll = 0;
         let totalBreakfastAll = 0;
         let totalEggQtyAll = 0;
 
         sortedEntries.forEach(([key, mObj], idx) => {
-            memberStats[key] = {
+            statsByKey[key] = {
+                key,
                 displayId: getMemberDisplayId(mObj, idx),
                 name: mObj.name || '',
                 designation: mObj.designation || '',
+                status: mObj.status || 'active',
                 meal: 0,
                 breakfast: 0,
                 egg: 0,
-                due: getMemberDueForMonth(m, key, mObj)
+                due: getMemberDueForMonth(yyyyMm, key, mObj),
+                paid: getMemberPaidForMonth(yyyyMm, key)
             };
         });
 
-        Object.keys(attendanceCache).filter(d => d.startsWith(m)).forEach(d => {
+        Object.keys(attendanceCache).filter(d => d.startsWith(yyyyMm)).forEach(d => {
             const dayObj = attendanceCache[d] || {};
             Object.keys(dayObj).forEach(mKey => {
-                if (!memberStats[mKey]) return;
+                if (!statsByKey[mKey]) return;
                 const meal = Number(dayObj[mKey].meal) || 0;
                 const breakfast = Number(dayObj[mKey].breakfast) || 0;
                 const egg = Number(dayObj[mKey].egg) || 0;
-                memberStats[mKey].meal += meal;
-                memberStats[mKey].breakfast += breakfast;
-                memberStats[mKey].egg += egg;
+                statsByKey[mKey].meal += meal;
+                statsByKey[mKey].breakfast += breakfast;
+                statsByKey[mKey].egg += egg;
                 totalMealsAll += meal;
                 totalBreakfastAll += breakfast;
                 totalEggQtyAll += egg;
@@ -2092,50 +2050,210 @@
         });
 
         const totalEggBillAll = totalEggQtyAll * eggRateCache;
-        const leftoverBazarAmount = getLeftoverForMonth(m);
+        const leftoverBazarAmount = getLeftoverForMonth(yyyyMm);
         const netMealBazar = Math.max(0, mainBazarTotal - totalEggBillAll - leftoverBazarAmount);
-
         const mealRate = totalMealsAll > 0 ? netMealBazar / totalMealsAll : 0;
         const breakfastRate = totalBreakfastAll > 0 ? breakfastBazarTotal / totalBreakfastAll : 0;
 
-        document.getElementById('calculatedMealRateDisplay').textContent = `৳ ${mealRate.toFixed(2)}`;
-        document.getElementById('calculatedBreakfastRateDisplay').textContent = `৳ ${breakfastRate.toFixed(2)}`;
-        document.getElementById('calculatedNetMealBazarDisplay').textContent = `৳ ${netMealBazar.toFixed(2)}`;
+        const rows = sortedEntries.map(([mKey]) => {
+            const st = statsByKey[mKey];
+            const bazarBill = st.meal * mealRate;
+            const breakfastBill = st.breakfast * breakfastRate;
+            const eggBill = st.egg * eggRateCache;
+            const grossBill = bazarBill + breakfastBill + eggBill + st.due;
+            const remainingDue = Math.max(0, grossBill - st.paid);
+            return {
+                ...st,
+                bazarBill,
+                breakfastBill,
+                eggBill,
+                grossBill,
+                remainingDue
+            };
+        });
 
-        let sumDue = 0, sumGrandTotal = 0;
+        return {
+            mainBazarTotal,
+            breakfastBazarTotal,
+            totalMealsAll,
+            totalBreakfastAll,
+            totalEggQtyAll,
+            totalEggBillAll,
+            leftoverBazarAmount,
+            netMealBazar,
+            mealRate,
+            breakfastRate,
+            rows
+        };
+    }
+
+    function handleInlineDueChange(mKey, rawValue) {
+        const monthVal = getSelectedMonth();
+        if (!membersCache[mKey]) return;
+
+        const trimmed = String(rawValue ?? '').trim();
+        const parsed = trimmed === '' ? 0 : Number(trimmed);
+        const safeVal = isNaN(parsed) ? 0 : parsed;
+
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingDueDrafts[draftKey] = safeVal;
+
+        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
+        dueByMonthCache[monthVal][mKey] = safeVal;
+        writeLocalCache('dueByMonth', dueByMonthCache);
+
+        calculateMonthlyBill(mKey);
+
+        if (dueSyncTimers[draftKey]) clearTimeout(dueSyncTimers[draftKey]);
+        dueSyncTimers[draftKey] = setTimeout(() => {
+            db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeVal)
+                .then(() => { delete pendingDueDrafts[draftKey]; })
+                .catch(() => {});
+        }, 400);
+    }
+
+    function commitInlineDueBlur(mKey, inputEl) {
+        const monthVal = getSelectedMonth();
+        if (!inputEl || !membersCache[mKey]) return;
+        const parsed = Number(inputEl.value);
+        const safeVal = isNaN(parsed) ? 0 : parsed;
+        inputEl.value = safeVal;
+
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingDueDrafts[draftKey] = safeVal;
+
+        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
+        dueByMonthCache[monthVal][mKey] = safeVal;
+        writeLocalCache('dueByMonth', dueByMonthCache);
+
+        calculateMonthlyBill(mKey);
+        db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeVal)
+            .then(() => { delete pendingDueDrafts[draftKey]; })
+            .catch(() => {});
+    }
+
+    function handleInlinePaidChange(mKey, rawValue) {
+        const monthVal = getSelectedMonth();
+        if (!membersCache[mKey]) return;
+
+        const trimmed = String(rawValue ?? '').trim();
+        const parsed = trimmed === '' ? 0 : Number(trimmed);
+        const safeVal = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingPaidDrafts[draftKey] = safeVal;
+
+        if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
+        paidByMonthCache[monthVal][mKey] = safeVal;
+        writeLocalCache('paidByMonth', paidByMonthCache);
+
+        calculateMonthlyBill(mKey);
+
+        if (paidSyncTimers[draftKey]) clearTimeout(paidSyncTimers[draftKey]);
+        paidSyncTimers[draftKey] = setTimeout(() => {
+            db.ref(`paidByMonth/${monthVal}/${mKey}`).set(safeVal)
+                .then(() => { delete pendingPaidDrafts[draftKey]; })
+                .catch(() => {});
+        }, 400);
+    }
+
+    function commitInlinePaidBlur(mKey, inputEl) {
+        const monthVal = getSelectedMonth();
+        if (!inputEl || !membersCache[mKey]) return;
+        const parsed = Number(inputEl.value);
+        const safeVal = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+        inputEl.value = safeVal;
+
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingPaidDrafts[draftKey] = safeVal;
+
+        if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
+        paidByMonthCache[monthVal][mKey] = safeVal;
+        writeLocalCache('paidByMonth', paidByMonthCache);
+
+        calculateMonthlyBill(mKey);
+        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(safeVal)
+            .then(() => { delete pendingPaidDrafts[draftKey]; })
+            .catch(() => {});
+    }
+
+    function carryForwardDueFromPreviousMonth() {
+        const currentMonth = getSelectedMonth();
+        const prevMonth = getPreviousMonthKey(currentMonth);
+        if (!prevMonth) return showToast('আগের মাস নির্ধারণ করা যায়নি।');
+
+        const prevData = computeMonthBillData(prevMonth);
+        const hasAnyActivity = prevData.rows.some(r => r.meal > 0 || r.breakfast > 0 || r.egg > 0 || r.due > 0 || r.paid > 0);
+        if (!hasAnyActivity) {
+            return showToast(`${getEnglishMonthYear(prevMonth)} মাসে আনার মতো কোনো বকেয়া ডাটা পাওয়া যায়নি।`);
+        }
+
+        const ok = confirm(
+            `${getEnglishMonthYear(prevMonth)} মাসের অবশিষ্ট বকেয়াগুলো কি ${getEnglishMonthYear(currentMonth)} মাসের "বকেয়া" ঘরে অটো বসিয়ে দেবো?`
+        );
+        if (!ok) return;
+
+        if (!dueByMonthCache[currentMonth]) dueByMonthCache[currentMonth] = {};
+        const dbUpdates = {};
+
+        prevData.rows.forEach(r => {
+            const carryAmount = Number(r.remainingDue.toFixed(2));
+            dueByMonthCache[currentMonth][r.key] = carryAmount;
+            delete pendingDueDrafts[`${currentMonth}__${r.key}`];
+            dbUpdates[r.key] = carryAmount;
+        });
+
+        writeLocalCache('dueByMonth', dueByMonthCache);
+        calculateMonthlyBill();
+        showToast(`${getEnglishMonthYear(prevMonth)} মাসের বকেয়া ${getEnglishMonthYear(currentMonth)}-এ যুক্ত হয়েছে!`);
+        db.ref(`dueByMonth/${currentMonth}`).update(dbUpdates).catch(() => {});
+    }
+
+    function calculateMonthlyBill(activeKey = null) {
+        const m = getSelectedMonth();
+        const tbody = document.getElementById('monthlyBillTableBody');
+        if (!tbody) return;
+
+        const data = computeMonthBillData(m);
+
+        document.getElementById('calculatedMealRateDisplay').textContent = `৳ ${data.mealRate.toFixed(2)}`;
+        document.getElementById('calculatedBreakfastRateDisplay').textContent = `৳ ${data.breakfastRate.toFixed(2)}`;
+        document.getElementById('calculatedNetMealBazarDisplay').textContent = `৳ ${data.netMealBazar.toFixed(2)}`;
+
+        let sumDue = 0, sumGrossBill = 0, sumPaid = 0, sumRemainingDue = 0;
         let sumBazarBill = 0, sumBreakfastBill = 0;
 
         const existingRows = tbody.querySelectorAll('tr[data-member-key]');
-        const canUpdateInPlace = existingRows.length === sortedEntries.length && activeDueKey;
+        const canUpdateInPlace = existingRows.length === data.rows.length && activeKey;
 
         if (canUpdateInPlace) {
-            existingRows.forEach(tr => {
-                const mKey = tr.dataset.memberKey;
-                const st = memberStats[mKey];
-                if (!st) return;
-                const bazarBill = st.meal * mealRate;
-                const breakfastBill = st.breakfast * breakfastRate;
-                const eggBill = st.egg * eggRateCache;
-                const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
+            const mapByKey = {};
+            data.rows.forEach(r => { mapByKey[r.key] = r; });
 
-                const printDueEl = tr.querySelector('.print-due-value');
+            existingRows.forEach(tr => {
+                const st = mapByKey[tr.dataset.memberKey];
+                if (!st) return;
+
+                const printDueEl = tr.querySelector('.print-due-val');
                 if (printDueEl) printDueEl.textContent = `৳ ${st.due.toFixed(2)}`;
 
-                const totalCell = tr.querySelector('.row-total-payable');
-                if (totalCell) totalCell.innerHTML = `<strong>৳ ${totalPayable.toFixed(2)}</strong>`;
+                const printPaidEl = tr.querySelector('.print-paid-val');
+                if (printPaidEl) printPaidEl.textContent = `৳ ${st.paid.toFixed(2)}`;
+
+                const grossCell = tr.querySelector('.row-gross-bill');
+                if (grossCell) grossCell.innerHTML = `<strong>৳ ${st.grossBill.toFixed(2)}</strong>`;
+
+                const remCell = tr.querySelector('.row-remaining-due');
+                if (remCell) {
+                    remCell.innerHTML = `<strong style="color:${st.remainingDue > 0 ? '#c0392b' : '#196f3d'};">৳ ${st.remainingDue.toFixed(2)}</strong>`;
+                }
             });
         } else {
             tbody.innerHTML = '';
-            sortedEntries.forEach(([mKey]) => {
-                const st = memberStats[mKey];
-                const bazarBill = st.meal * mealRate;
-                const breakfastBill = st.breakfast * breakfastRate;
-                const eggBill = st.egg * eggRateCache;
-                const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
-
+            data.rows.forEach(st => {
                 const tr = document.createElement('tr');
                 tr.className = 'searchable-row';
-                tr.dataset.memberKey = mKey;
+                tr.dataset.memberKey = st.key;
                 tr.dataset.searchText = `${st.displayId} ${st.name} ${st.designation}`.toLowerCase();
                 tr.innerHTML = `
                     <td><span class="serial-badge">#${st.displayId}</span></td>
@@ -2144,53 +2262,56 @@
                     <td class="meal-col">${st.meal}</td>
                     <td class="breakfast-col">${st.breakfast}</td>
                     <td class="egg-col">${st.egg}</td>
-                    <td>৳ ${bazarBill.toFixed(2)}</td>
-                    <td>৳ ${breakfastBill.toFixed(2)}</td>
-                    <td>৳ ${eggBill.toFixed(2)}</td>
+                    <td>৳ ${st.bazarBill.toFixed(2)}</td>
+                    <td>৳ ${st.breakfastBill.toFixed(2)}</td>
+                    <td>৳ ${st.eggBill.toFixed(2)}</td>
                     <td>
-                        <input type="number" step="0.01" class="due-inline-input" value="${st.due}" oninput="handleInlineDueChange('${mKey}', this.value)" onblur="commitInlineDueBlur('${mKey}', this)">
-                        <span class="print-due-value">৳ ${st.due.toFixed(2)}</span>
+                        <input type="number" step="0.01" class="due-inline-input" value="${st.due}" oninput="handleInlineDueChange('${st.key}', this.value)" onblur="commitInlineDueBlur('${st.key}', this)">
+                        <span class="print-only-value print-due-val">৳ ${st.due.toFixed(2)}</span>
                     </td>
-                    <td class="row-total-payable"><strong>৳ ${totalPayable.toFixed(2)}</strong></td>
-                    <td class="print-only-col"></td>
+                    <td class="row-gross-bill"><strong>৳ ${st.grossBill.toFixed(2)}</strong></td>
+                    <td>
+                        <input type="number" min="0" step="0.01" class="paid-inline-input" value="${st.paid}" oninput="handleInlinePaidChange('${st.key}', this.value)" onblur="commitInlinePaidBlur('${st.key}', this)">
+                        <span class="print-only-value print-paid-val">৳ ${st.paid.toFixed(2)}</span>
+                    </td>
+                    <td class="row-remaining-due"><strong style="color:${st.remainingDue > 0 ? '#c0392b' : '#196f3d'};">৳ ${st.remainingDue.toFixed(2)}</strong></td>
                     <td class="no-print" style="white-space: nowrap;">
-                        <button type="button" onclick="openMemberStatement('${mKey}', ${mealRate}, ${breakfastRate})" style="padding:4px 7px; cursor:pointer; margin-right:3px; font-size:11.5px;">স্টেটমেন্ট</button>
-                        <button type="button" onclick="shareBillOnWhatsApp('${mKey}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${bazarBill}, ${breakfastBill}, ${eggBill}, ${st.due}, ${totalPayable})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
-                        <button type="button" class="wa-paid-btn" onclick="sharePaidOnWhatsApp('${mKey}', ${totalPayable})">✅ Paid</button>
+                        <button type="button" onclick="openMemberStatement('${st.key}', ${data.mealRate}, ${data.breakfastRate})" style="padding:4px 7px; cursor:pointer; margin-right:3px; font-size:11.5px;">স্টেটমেন্ট</button>
+                        <button type="button" onclick="shareBillOnWhatsApp('${st.key}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${st.bazarBill}, ${st.breakfastBill}, ${st.eggBill}, ${st.due}, ${st.grossBill}, ${st.paid}, ${st.remainingDue})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
+                        <button type="button" class="wa-paid-btn" onclick="markPaidAndShareStatement('${st.key}', ${st.grossBill}, ${st.paid})">✅ Paid</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
         }
 
-        sortedEntries.forEach(([mKey]) => {
-            const st = memberStats[mKey];
-            const bazarBill = st.meal * mealRate;
-            const breakfastBill = st.breakfast * breakfastRate;
-            const eggBill = st.egg * eggRateCache;
-            const totalPayable = bazarBill + breakfastBill + eggBill + st.due;
-
-            sumBazarBill += bazarBill;
-            sumBreakfastBill += breakfastBill;
+        data.rows.forEach(st => {
+            sumBazarBill += st.bazarBill;
+            sumBreakfastBill += st.breakfastBill;
             sumDue += st.due;
-            sumGrandTotal += totalPayable;
+            sumGrossBill += st.grossBill;
+            sumPaid += st.paid;
+            sumRemainingDue += st.remainingDue;
         });
 
-        document.getElementById('summaryMainBazarTotal').textContent = `৳ ${mainBazarTotal.toFixed(2)}`;
-        document.getElementById('summaryEggDeductTotal').textContent = `- ৳ ${totalEggBillAll.toFixed(2)}`;
-        document.getElementById('summaryLeftoverDeductTotal').textContent = `- ৳ ${leftoverBazarAmount.toFixed(2)}`;
-        document.getElementById('summaryBreakfastBazarTotal').textContent = `৳ ${breakfastBazarTotal.toFixed(2)}`;
+        document.getElementById('summaryMainBazarTotal').textContent = `৳ ${data.mainBazarTotal.toFixed(2)}`;
+        document.getElementById('summaryEggDeductTotal').textContent = `- ৳ ${data.totalEggBillAll.toFixed(2)}`;
+        document.getElementById('summaryLeftoverDeductTotal').textContent = `- ৳ ${data.leftoverBazarAmount.toFixed(2)}`;
+        document.getElementById('summaryBreakfastBazarTotal').textContent = `৳ ${data.breakfastBazarTotal.toFixed(2)}`;
         document.getElementById('summaryDueTotal').textContent = `৳ ${sumDue.toFixed(2)}`;
-        document.getElementById('summaryGrandTotal').textContent = `৳ ${sumGrandTotal.toFixed(2)}`;
+        document.getElementById('summaryPaidTotal').textContent = `৳ ${sumPaid.toFixed(2)}`;
+        document.getElementById('summaryGrandTotal').textContent = `৳ ${sumGrossBill.toFixed(2)}`;
 
-        document.getElementById('billFooterTotalMeal').textContent = totalMealsAll;
-        document.getElementById('billFooterTotalBreakfast').textContent = totalBreakfastAll;
-        document.getElementById('billFooterTotalEgg').textContent = totalEggQtyAll;
+        document.getElementById('billFooterTotalMeal').textContent = data.totalMealsAll;
+        document.getElementById('billFooterTotalBreakfast').textContent = data.totalBreakfastAll;
+        document.getElementById('billFooterTotalEgg').textContent = data.totalEggQtyAll;
         document.getElementById('billFooterTotalBazarBill').textContent = `৳ ${sumBazarBill.toFixed(2)}`;
         document.getElementById('billFooterTotalBreakfastBill').textContent = `৳ ${sumBreakfastBill.toFixed(2)}`;
-        document.getElementById('billFooterTotalEggBill').textContent = `৳ ${totalEggBillAll.toFixed(2)}`;
+        document.getElementById('billFooterTotalEggBill').textContent = `৳ ${data.totalEggBillAll.toFixed(2)}`;
         document.getElementById('billFooterTotalDue').textContent = `৳ ${sumDue.toFixed(2)}`;
-        document.getElementById('billFooterGrandTotal').textContent = `৳ ${sumGrandTotal.toFixed(2)}`;
+        document.getElementById('billFooterGrandTotal').textContent = `৳ ${sumGrossBill.toFixed(2)}`;
+        document.getElementById('billFooterTotalPaid').textContent = `৳ ${sumPaid.toFixed(2)}`;
+        document.getElementById('billFooterRemainingDue').textContent = `৳ ${sumRemainingDue.toFixed(2)}`;
 
         filterTablesBySearch();
     }
@@ -2200,57 +2321,84 @@
         if (rawPhone.startsWith('01') && rawPhone.length === 11) {
             rawPhone = '88' + rawPhone;
         }
-
         const url = rawPhone
             ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(message)}`
             : `https://wa.me/?text=${encodeURIComponent(message)}`;
-
         window.open(url, '_blank');
     }
 
-    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, totalPayable) {
+    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, grossBill, paid, remainingDue) {
         const member = membersCache[mKey];
         if (!member) return;
 
         const engMonth = getEnglishMonthYear(getSelectedMonth());
         const message =
 `*BAY FISHING CORPORATION LTD*
-*অফিস মেস বিল (${engMonth})*
+*অফিস মেস বিল স্টেটমেন্ট (${engMonth})*
 *সদস্য:* ${member.name} (${member.designation || ''})
 --------------------------
 🍽️ মোট মিল: ${meal} টি (৳ ${Number(bazarBill).toFixed(2)})
 🥐 মোট নাস্তা: ${breakfast} টি (৳ ${Number(breakfastBill).toFixed(2)})
 🥚 ডিম: ${egg} টি (৳ ${Number(eggBill).toFixed(2)})
-📌 বকেয়া: ৳ ${Number(due).toFixed(2)}
+📌 পূর্বের বকেয়া: ৳ ${Number(due).toFixed(2)}
 --------------------------
-*💰 মোট প্রদেয় বিল: ৳ ${Number(totalPayable).toFixed(2)}*`;
+💰 মোট বিল: *৳ ${Number(grossBill).toFixed(2)}*
+✅ মোট জমা: *৳ ${Number(paid).toFixed(2)}*
+❗ অবশিষ্ট বকেয়া: *৳ ${Number(remainingDue).toFixed(2)}*`;
 
         openWhatsAppForMember(member, message);
     }
 
-    function sharePaidOnWhatsApp(mKey, totalPayable) {
+    function markPaidAndShareStatement(mKey, grossBill, currentPaid) {
         const member = membersCache[mKey];
         if (!member) return;
 
-        const engMonth = getEnglishMonthYear(getSelectedMonth());
-        const paidAmount = Number(totalPayable) || 0;
+        const monthVal = getSelectedMonth();
+        const engMonth = getEnglishMonthYear(monthVal);
+        const gross = Number(grossBill) || 0;
+        const existingPaid = Number(currentPaid) || 0;
+        const remainingNow = Math.max(0, gross - existingPaid);
+
+        let finalPaid = existingPaid;
+        if (remainingNow > 0 && existingPaid === 0) {
+            finalPaid = gross;
+        } else if (remainingNow > 0 && existingPaid > 0) {
+            const askFull = confirm(
+                `${member.name}-এর মোট বিল ৳ ${gross.toFixed(2)} এবং ইতিমধ্যে জমা আছে ৳ ${existingPaid.toFixed(2)} (বাকি ৳ ${remainingNow.toFixed(2)})।\n\nবাকি ৳ ${remainingNow.toFixed(2)} টাকাও কি সম্পূর্ণ পরিশোধ হিসেবে যুক্ত করবো?`
+            );
+            if (askFull) finalPaid = gross;
+        }
+
+        const finalRemainingDue = Math.max(0, gross - finalPaid);
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingPaidDrafts[draftKey] = finalPaid;
+
+        if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
+        paidByMonthCache[monthVal][mKey] = finalPaid;
+        writeLocalCache('paidByMonth', paidByMonthCache);
+        calculateMonthlyBill();
+
+        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(finalPaid)
+            .then(() => { delete pendingPaidDrafts[draftKey]; })
+            .catch(() => {});
+
+        const statusLabel = finalRemainingDue === 0 ? 'PAID (সম্পূর্ণ পরিশোধিত)' : 'PARTIAL PAID (আংশিক জমা)';
         const message =
 `*BAY FISHING CORPORATION LTD*
-*✅ পেমেন্ট কনফার্মেশন (PAID)*
+*✅ পেমেন্ট ও বকেয়া স্টেটমেন্ট*
 *মাস:* ${engMonth}
 *সদস্য:* ${member.name} (${member.designation || ''})
 --------------------------
-💰 পরিশোধিত বিল: *৳ ${paidAmount.toFixed(2)}*
-📌 স্ট্যাটাস: *PAID (পরিশোধিত)*
+💰 মোট বিল: ৳ ${gross.toFixed(2)}
+✅ জমা টাকা: *৳ ${finalPaid.toFixed(2)}*
+📌 অবশিষ্ট বকেয়া: *৳ ${finalRemainingDue.toFixed(2)}*
+📊 স্ট্যাটাস: *${statusLabel}*
 --------------------------
-ধন্যবাদ, আপনার বিল গ্রহণ করা হয়েছে।`;
+ধন্যবাদ, আপনার হিসাব আপডেট করা হয়েছে।`;
 
         openWhatsAppForMember(member, message);
     }
 
-    /* ---------------------------------------------------------
-       ৪.৮ ডে-বাই-ডে রিপোর্ট ও সদস্য নেভিগেশন
-       --------------------------------------------------------- */
     function populateDayByDayMemberSelect() {
         const sel = document.getElementById('dbdMemberSelect');
         if (!sel) return;
@@ -2275,15 +2423,10 @@
         const currentMemberKey = selectEl ? selectEl.value : '';
         let currentIdx = sortedEntries.findIndex(([key]) => key === currentMemberKey);
 
-        if (currentIdx === -1) {
-            currentIdx = step >= 0 ? 0 : sortedEntries.length - 1;
-        } else {
-            currentIdx = (currentIdx + step + sortedEntries.length) % sortedEntries.length;
-        }
+        if (currentIdx === -1) currentIdx = step >= 0 ? 0 : sortedEntries.length - 1;
+        else currentIdx = (currentIdx + step + sortedEntries.length) % sortedEntries.length;
 
-        if (selectEl) {
-            selectEl.value = sortedEntries[currentIdx][0];
-        }
+        if (selectEl) selectEl.value = sortedEntries[currentIdx][0];
         renderDayByDayReport();
     }
 
@@ -2354,16 +2497,11 @@
         `;
     }
 
-    /* ---------------------------------------------------------
-       ৪.৯ Row-Safe Pure JavaScript Direct PDF Builder + WhatsApp শেয়ার
-       --------------------------------------------------------- */
     function dataUrlToUint8Array(dataUrl) {
         const base64 = dataUrl.split(',')[1];
         const binary = atob(base64);
         const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-        }
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         return bytes;
     }
 
@@ -2387,13 +2525,12 @@
 
         const catalogNum = addObject(() => '');
         const pagesNum = addObject(() => '');
-
         const pageObjNums = [];
+
         pageItems.forEach((item, idx) => {
             const imgObjNum = addObject(() => {
                 const header = `<< /Type /XObject /Subtype /Image /Width ${item.pixelWidth} /Height ${item.pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${item.jpegBytes.length} >>\nstream\n`;
-                const footer = `\nendstream`;
-                return { prefix: header, raw: item.jpegBytes, suffix: footer };
+                return { prefix: header, raw: item.jpegBytes, suffix: `\nendstream` };
             });
 
             const contentStream = `q\n${pageWidthPt.toFixed(2)} 0 0 ${pageHeightPt.toFixed(2)} 0 0 cm\n/Im${idx} Do\nQ\n`;
@@ -2410,11 +2547,8 @@
             pageObjNums.push(pageObjNum);
         });
 
-        objects[catalogNum - 1].bodyFn = () =>
-            `<< /Type /Catalog /Pages ${pagesNum} 0 R >>`;
-
-        objects[pagesNum - 1].bodyFn = () =>
-            `<< /Type /Pages /Kids [${pageObjNums.map(n => `${n} 0 R`).join(' ')}] /Count ${pageObjNums.length} >>`;
+        objects[catalogNum - 1].bodyFn = () => `<< /Type /Catalog /Pages ${pagesNum} 0 R >>`;
+        objects[pagesNum - 1].bodyFn = () => `<< /Type /Pages /Kids [${pageObjNums.map(n => `${n} 0 R`).join(' ')}] /Count ${pageObjNums.length} >>`;
 
         pushRaw('%PDF-1.4\n');
         const xrefOffsets = [0];
@@ -2423,9 +2557,8 @@
             xrefOffsets[obj.objNum] = offset;
             pushRaw(`${obj.objNum} 0 obj\n`);
             const built = obj.bodyFn();
-            if (typeof built === 'string') {
-                pushRaw(built + '\n');
-            } else {
+            if (typeof built === 'string') pushRaw(built + '\n');
+            else {
                 pushRaw(built.prefix);
                 pushRaw(built.raw);
                 pushRaw(built.suffix + '\n');
@@ -2434,8 +2567,7 @@
         });
 
         const xrefStart = offset;
-        pushRaw(`xref\n0 ${objects.length + 1}\n`);
-        pushRaw('0000000000 65535 f \n');
+        pushRaw(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`);
         for (let i = 1; i <= objects.length; i++) {
             pushRaw(`${String(xrefOffsets[i]).padStart(10, '0')} 00000 n \n`);
         }
@@ -2455,13 +2587,11 @@
             });
         }
 
-        const width = cloneEl.scrollWidth || 1120;
+        const width = cloneEl.scrollWidth || 1180;
         const height = cloneEl.scrollHeight || 800;
         const serializer = new XMLSerializer();
         const xhtml = serializer.serializeToString(cloneEl);
-        const styles = Array.from(document.querySelectorAll('style'))
-            .map(s => s.textContent)
-            .join('\n');
+        const styles = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n');
 
         const svgMarkup = `
             <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
@@ -2500,14 +2630,10 @@
 
     function getSafeRowBreakBounds(cloneEl, scaleRatio) {
         const rootRect = cloneEl.getBoundingClientRect();
-        const rows = Array.from(cloneEl.querySelectorAll('tr'));
-        return rows
+        return Array.from(cloneEl.querySelectorAll('tr'))
             .map(row => {
                 const r = row.getBoundingClientRect();
-                return {
-                    top: (r.top - rootRect.top) * scaleRatio,
-                    bottom: (r.bottom - rootRect.top) * scaleRatio
-                };
+                return { top: (r.top - rootRect.top) * scaleRatio, bottom: (r.bottom - rootRect.top) * scaleRatio };
             })
             .filter(b => b.bottom > b.top);
     }
@@ -2521,11 +2647,8 @@
         origInputs.forEach((orig, idx) => {
             const target = cloneInputs[idx];
             if (!target) return;
-            if (orig.type === 'checkbox') {
-                target.checked = orig.checked;
-            } else {
-                target.value = orig.value;
-            }
+            if (orig.type === 'checkbox') target.checked = orig.checked;
+            else target.value = orig.value;
         });
 
         const wrapper = document.createElement('div');
@@ -2537,7 +2660,7 @@
         document.body.appendChild(wrapper);
 
         try {
-            const domWidth = clone.scrollWidth || clone.offsetWidth || 1120;
+            const domWidth = clone.scrollWidth || clone.offsetWidth || 1180;
             const fullCanvas = await captureElementToCanvas(clone);
             const scaleRatio = fullCanvas.width / domWidth;
             const rowBounds = getSafeRowBreakBounds(clone, scaleRatio);
@@ -2551,12 +2674,9 @@
 
             while (yOffset < fullCanvas.height) {
                 let targetEnd = Math.min(yOffset + maxSliceHeightPx, fullCanvas.height);
-
                 if (targetEnd < fullCanvas.height) {
                     const splitRow = rowBounds.find(b => b.top < targetEnd && b.bottom > targetEnd);
-                    if (splitRow && splitRow.top > yOffset + 40) {
-                        targetEnd = Math.floor(splitRow.top);
-                    }
+                    if (splitRow && splitRow.top > yOffset + 40) targetEnd = Math.floor(splitRow.top);
                 }
 
                 const currentSliceH = Math.max(1, targetEnd - yOffset);
@@ -2566,17 +2686,7 @@
                 const sCtx = sliceCanvas.getContext('2d');
                 sCtx.fillStyle = '#ffffff';
                 sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-                sCtx.drawImage(
-                    fullCanvas,
-                    0,
-                    yOffset,
-                    fullCanvas.width,
-                    currentSliceH,
-                    0,
-                    0,
-                    fullCanvas.width,
-                    currentSliceH
-                );
+                sCtx.drawImage(fullCanvas, 0, yOffset, fullCanvas.width, currentSliceH, 0, 0, fullCanvas.width, currentSliceH);
 
                 const jpegUrl = sliceCanvas.toDataURL('image/jpeg', 0.92);
                 pageItems.push({
@@ -2617,7 +2727,7 @@
             const pdfBlob = await generatePdfBlobFromElement(activeTab);
             triggerBlobDownload(pdfBlob, fileName);
             showToast(`${fileName} ডাউনলোড সম্পন্ন হয়েছে!`);
-        } catch (err) {
+        } catch (_) {
             showToast('PDF তৈরিতে সমস্যা হয়েছে—আবার চেষ্টা করুন।');
         }
     }
@@ -2633,7 +2743,6 @@
         try {
             const pdfBlob = await generatePdfBlobFromElement(billTab);
             const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-
             triggerBlobDownload(pdfBlob, fileName);
 
             if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
@@ -2653,7 +2762,7 @@
 `*BAY FISHING CORPORATION LTD*
 *MESS BILL REPORT - ${engMonth}*
 মিল রেট: ${mealRateText} | নাস্তা রেট: ${breakRateText}
-সর্বমোট প্রদেয়: ${grandTotalText}
+সর্বমোট বিল: ${grandTotalText}
 
 📎 ডাউনলোড হওয়া *${fileName}* ফাইলটি এখানে ড্র্যাগ করে পাঠিয়ে দিন।`;
 
@@ -2714,14 +2823,18 @@
         const breakCost = sBreak * breakfastRate;
         const eggCost = sEgg * eggRateCache;
         const due = getMemberDueForMonth(m, mKey, member);
-        const total = bazarCost + breakCost + eggCost + due;
+        const grossBill = bazarCost + breakCost + eggCost + due;
+        const paid = getMemberPaidForMonth(m, mKey);
+        const remainingDue = Math.max(0, grossBill - paid);
 
         document.getElementById('statementSummary').innerHTML = `
             মোট মিল: ${sMeal} (৳ ${bazarCost.toFixed(2)}) |
             মোট নাস্তা: ${sBreak} (৳ ${breakCost.toFixed(2)}) |
             মোট ডিম: ${sEgg} (৳ ${eggCost.toFixed(2)}) |
-            বকেয়া: ৳ ${due.toFixed(2)}<br>
-            <span style="color:#27ae60; font-size:17px;">সর্বমোট প্রদেয়: ৳ ${total.toFixed(2)}</span>
+            পূর্বের বকেয়া: ৳ ${due.toFixed(2)}<br>
+            মোট বিল: ৳ ${grossBill.toFixed(2)} |
+            জমা: <span style="color:#196f3d;">৳ ${paid.toFixed(2)}</span> |
+            <span style="color:#c0392b; font-size:17px;">অবশিষ্ট বকেয়া: ৳ ${remainingDue.toFixed(2)}</span>
         `;
 
         document.body.classList.add('printing-statement');
