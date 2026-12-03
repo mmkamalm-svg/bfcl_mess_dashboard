@@ -2295,7 +2295,7 @@
                     <td class="print-sign-col"></td>
                     <td class="no-print" style="white-space: nowrap;">
                         <button type="button" onclick="openMemberStatement('${st.key}', ${data.mealRate}, ${data.breakfastRate})" style="padding:4px 7px; cursor:pointer; margin-right:3px; font-size:11.5px;">স্টেটমেন্ট</button>
-                        <button type="button" onclick="shareBillOnWhatsApp('${st.key}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${st.bazarBill}, ${st.breakfastBill}, ${st.eggBill}, ${st.due}, ${st.grossBill}, ${st.paid}, ${st.remainingDue})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
+                        <button type="button" onclick="shareBillOnWhatsApp('${st.key}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${st.bazarBill}, ${st.breakfastBill}, ${st.eggBill}, ${st.due}, ${st.grossBill}, ${st.paid}, ${st.remainingDue}, ${data.mealRate}, ${data.breakfastRate})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
                         <button type="button" class="wa-paid-btn" onclick="markPaidAndShareStatement('${st.key}', ${st.grossBill}, ${st.paid})">✅ Paid</button>
                     </td>
                 `;
@@ -2345,16 +2345,20 @@
         window.open(url, '_blank');
     }
 
-    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, grossBill, paid, remainingDue) {
+    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, grossBill, paid, remainingDue, mealRate, breakfastRate) {
         const member = membersCache[mKey];
         if (!member) return;
 
         const engMonth = getEnglishMonthYear(getSelectedMonth());
+        const mRateText = `৳ ${Number(mealRate || 0).toFixed(2)}`;
+        const bRateText = `৳ ${Number(breakfastRate || 0).toFixed(2)}`;
+
         const message =
 `*BAY FISHING CORPORATION LTD*
 *অফিস মেস বিল স্টেটমেন্ট (${engMonth})*
 *সদস্য:* ${member.name} (${member.designation || ''})
 --------------------------
+📊 মিল রেট: *${mRateText}* | নাস্তা রেট: *${bRateText}*
 🍽️ মোট মিল: ${meal} টি (৳ ${Number(bazarBill).toFixed(2)})
 🥐 মোট নাস্তা: ${breakfast} টি (৳ ${Number(breakfastBill).toFixed(2)})
 🥚 ডিম: ${egg} টি (৳ ${Number(eggBill).toFixed(2)})
