@@ -2295,7 +2295,7 @@
                     <td class="print-sign-col"></td>
                     <td class="no-print" style="white-space: nowrap;">
                         <button type="button" onclick="openMemberStatement('${st.key}', ${data.mealRate}, ${data.breakfastRate})" style="padding:4px 7px; cursor:pointer; margin-right:3px; font-size:11.5px;">স্টেটমেন্ট</button>
-                        <button type="button" onclick="shareBillOnWhatsApp('${st.key}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${st.bazarBill}, ${st.breakfastBill}, ${st.eggBill}, ${st.due}, ${st.grossBill}, ${st.paid}, ${st.remainingDue}, ${data.mealRate}, ${data.breakfastRate})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
+                        <button type="button" onclick="shareBillOnWhatsApp('${st.key}', ${st.meal}, ${st.breakfast}, ${st.egg}, ${st.bazarBill}, ${st.breakfastBill}, ${st.eggBill}, ${st.due}, ${st.grossBill}, ${st.paid}, ${st.remainingDue}, ${data.mealRate}, ${data.breakfastRate}, ${eggRateCache})" style="padding:4px 7px; background:#25D366; color:white; border:none; border-radius:3px; cursor:pointer; font-weight:bold; margin-right:3px; font-size:11.5px;">WhatsApp</button>
                         <button type="button" class="wa-paid-btn" onclick="markPaidAndShareStatement('${st.key}', ${st.grossBill}, ${st.paid})">✅ Paid</button>
                     </td>
                 `;
@@ -2334,34 +2334,46 @@
         filterTablesBySearch();
     }
 
-    function openWhatsAppForMember(member, message) {
-        let rawPhone = (member.phone || '').replace(/[^0-9]/g, '');
-        if (rawPhone.startsWith('01') && rawPhone.length === 11) {
-            rawPhone = '88' + rawPhone;
-        }
-        const url = rawPhone
-            ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(message)}`
-            : `https://wa.me/?text=${encodeURIComponent(message)}`;
-        window.open(url, '_blank');
+    function normalizeWhatsAppPhone(rawPhone) {
+        let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('8801') && digits.length === 13) return digits;
+        if (digits.startsWith('01') && digits.length === 11) return '88' + digits;
+        if (digits.startsWith('1') && digits.length === 10) return '880' + digits;
+        return digits;
     }
 
-    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, grossBill, paid, remainingDue, mealRate, breakfastRate) {
+    function openWhatsAppForMember(member, message) {
+        const cleanPhone = normalizeWhatsAppPhone(member?.phone);
+        const encodedText = encodeURIComponent(message);
+        const url = cleanPhone
+            ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`
+            : `https://api.whatsapp.com/send?text=${encodedText}`;
+
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!win) {
+            window.location.href = url;
+        }
+    }
+
+    function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, grossBill, paid, remainingDue, mealRate, breakfastRate, eggRate) {
         const member = membersCache[mKey];
         if (!member) return;
 
         const engMonth = getEnglishMonthYear(getSelectedMonth());
         const mRateText = `৳ ${Number(mealRate || 0).toFixed(2)}`;
         const bRateText = `৳ ${Number(breakfastRate || 0).toFixed(2)}`;
+        const eRateText = `৳ ${Number(eggRate !== undefined ? eggRate : eggRateCache).toFixed(2)}`;
 
         const message =
 `*BAY FISHING CORPORATION LTD*
 *অফিস মেস বিল স্টেটমেন্ট (${engMonth})*
 *সদস্য:* ${member.name} (${member.designation || ''})
 --------------------------
-📊 মিল রেট: *${mRateText}* | নাস্তা রেট: *${bRateText}*
+📊 মিল রেট: *${mRateText}* | নাস্তা রেট: *${bRateText}* | ডিম রেট: *${eRateText}*
 🍽️ মোট মিল: ${meal} টি (৳ ${Number(bazarBill).toFixed(2)})
 🥐 মোট নাস্তা: ${breakfast} টি (৳ ${Number(breakfastBill).toFixed(2)})
-🥚 ডিম: ${egg} টি (৳ ${Number(eggBill).toFixed(2)})
+🥚 ডিম (${eRateText}/টি): ${egg} টি (৳ ${Number(eggBill).toFixed(2)})
 📌 পূর্বের বকেয়া: ৳ ${Number(due).toFixed(2)}
 --------------------------
 💰 মোট বিল: *৳ ${Number(grossBill).toFixed(2)}*
@@ -2398,11 +2410,6 @@
         if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
         paidByMonthCache[monthVal][mKey] = finalPaid;
         writeLocalCache('paidByMonth', paidByMonthCache);
-        calculateMonthlyBill();
-
-        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(finalPaid)
-            .then(() => { delete pendingPaidDrafts[draftKey]; })
-            .catch(() => {});
 
         const statusLabel = finalRemainingDue === 0 ? 'PAID (সম্পূর্ণ পরিশোধিত)' : 'PARTIAL PAID (আংশিক জমা)';
         const message =
@@ -2419,6 +2426,14 @@
 ধন্যবাদ, আপনার হিসাব আপডেট করা হয়েছে।`;
 
         openWhatsAppForMember(member, message);
+
+        setTimeout(() => {
+            calculateMonthlyBill();
+        }, 50);
+
+        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(finalPaid)
+            .then(() => { delete pendingPaidDrafts[draftKey]; })
+            .catch(() => {});
     }
 
     function populateDayByDayMemberSelect() {
@@ -2790,7 +2805,7 @@
 
             showToast(`PDF ডাউনলোড হয়েছে! WhatsApp খুলছে—ডাউনলোড থেকে ${fileName} ফাইলটি ড্র্যাগ করে ছেড়ে দিন।`, 5000);
             setTimeout(() => {
-                window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, '_blank');
+                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`, '_blank', 'noopener,noreferrer');
             }, 600);
         } catch (err) {
             if (err && err.name === 'AbortError') return;
