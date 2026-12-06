@@ -1045,7 +1045,7 @@
             </div>
 
             <div style="display: flex; gap: 12px; align-items: center; margin: 15px 0; flex-wrap: wrap;">
-                <button type="button" class="action-btn no-print" onclick="calculateMonthlyBill()" style="width: auto;">হিসাব রিফ্রেশ করুন</button>
+                <button type="button" class="action-btn no-print" onclick="forceSyncAndCalculateBill()" style="width: auto;">হিসাব ও সিঙ্ক রিফ্রেশ করুন</button>
                 <div style="background: #e8f8f5; border: 1px solid #1abc9c; padding: 8px 12px; border-radius: 6px; font-weight: bold; color: #0e6251; font-size: 13px;">
                     মিল রেট (Meal Rate): <span id="calculatedMealRateDisplay" style="font-size: 16px; color: #d35400;">৳ ০.০০</span>
                 </div>
@@ -1242,7 +1242,6 @@
     let leftoverBazarCache = {};
     let dailyFilterMode = 'all';
     let renderDebounceTimer = null;
-    let localSaveTimers = {};
     let dueSyncTimers = {};
     let paidSyncTimers = {};
     let toastTimer = null;
@@ -1269,20 +1268,14 @@
         }
     }
 
+    function writeLocalCacheImmediate(key, value) {
+        try {
+            localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
+        } catch (_) {}
+    }
+
     function writeLocalCache(key, value) {
-        if (localSaveTimers[key]) clearTimeout(localSaveTimers[key]);
-        localSaveTimers[key] = setTimeout(() => {
-            const runWrite = () => {
-                try {
-                    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
-                } catch (_) {}
-            };
-            if (typeof requestIdleCallback === 'function') {
-                requestIdleCallback(runWrite, { timeout: 600 });
-            } else {
-                setTimeout(runWrite, 0);
-            }
-        }, 120);
+        writeLocalCacheImmediate(key, value);
     }
 
     function getLeftoverForMonth(yyyyMm) {
@@ -1367,6 +1360,17 @@
         scheduleFullRender();
         attachRealtimeListeners();
     });
+
+    function forceSyncAndCalculateBill() {
+        db.ref('paidByMonth').once('value', snap => {
+            paidByMonthCache = snap.exists() ? (snap.val() || {}) : {};
+            writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
+            calculateMonthlyBill();
+            showToast('জমা ও বকেয়ার ডাটা সার্ভার থেকে সিঙ্ক হয়েছে!');
+        }).catch(() => {
+            calculateMonthlyBill();
+        });
+    }
 
     function hasActiveBillInputFocus() {
         const active = document.activeElement;
@@ -1461,7 +1465,7 @@
     function attachRealtimeListeners() {
         db.ref('settings/eggRate').on('value', snap => {
             eggRateCache = snap.exists() ? (Number(snap.val()) || 12) : 12;
-            writeLocalCache('eggRate', eggRateCache);
+            writeLocalCacheImmediate('eggRate', eggRateCache);
             const input = document.getElementById('currentEggRate');
             if (input && document.activeElement !== input) input.value = eggRateCache;
             calculateMonthlyBill();
@@ -1469,7 +1473,7 @@
 
         db.ref('settings/leftoverBazar').on('value', snap => {
             leftoverBazarCache = snap.exists() ? (snap.val() || {}) : {};
-            writeLocalCache('leftoverBazar', leftoverBazarCache);
+            writeLocalCacheImmediate('leftoverBazar', leftoverBazarCache);
             syncLeftoverInputForMonth();
             calculateMonthlyBill();
         });
@@ -1482,7 +1486,7 @@
                 incoming[dMonth][dMemberKey] = Number(pendingDueDrafts[draftKey]) || 0;
             });
             dueByMonthCache = incoming;
-            writeLocalCache('dueByMonth', dueByMonthCache);
+            writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
             if (!hasActiveBillInputFocus()) calculateMonthlyBill();
         });
 
@@ -1494,25 +1498,25 @@
                 incoming[pMonth][pMemberKey] = Number(pendingPaidDrafts[draftKey]) || 0;
             });
             paidByMonthCache = incoming;
-            writeLocalCache('paidByMonth', paidByMonthCache);
+            writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
             if (!hasActiveBillInputFocus()) calculateMonthlyBill();
         });
 
         db.ref('members').on('value', snap => {
             membersCache = snap.exists() ? snap.val() : {};
-            writeLocalCache('members', membersCache);
+            writeLocalCacheImmediate('members', membersCache);
             scheduleFullRender();
         });
 
         db.ref('bazar').on('value', snap => {
             bazarCache = snap.exists() ? snap.val() : {};
-            writeLocalCache('bazar', bazarCache);
+            writeLocalCacheImmediate('bazar', bazarCache);
             scheduleFullRender();
         });
 
         db.ref('attendance').on('value', snap => {
             attendanceCache = snap.exists() ? snap.val() : {};
-            writeLocalCache('attendance', attendanceCache);
+            writeLocalCacheImmediate('attendance', attendanceCache);
             scheduleFullRender();
         });
     }
@@ -1521,7 +1525,7 @@
         const val = Number(document.getElementById('currentEggRate').value);
         if (isNaN(val) || val < 0) return showToast('সঠিক ডিমের রেট লিখুন।');
         eggRateCache = val;
-        writeLocalCache('eggRate', eggRateCache);
+        writeLocalCacheImmediate('eggRate', eggRateCache);
         calculateMonthlyBill();
         showToast('ডিমের রেট সেভ হয়েছে।');
         db.ref('settings/eggRate').set(val).catch(() => {});
@@ -1532,7 +1536,7 @@
         const val = Number(document.getElementById('currentLeftoverBazar').value);
         if (isNaN(val) || val < 0) return showToast('সঠিক অবশিষ্ট বাজারের মূল্য লিখুন।');
         leftoverBazarCache[m] = val;
-        writeLocalCache('leftoverBazar', leftoverBazarCache);
+        writeLocalCacheImmediate('leftoverBazar', leftoverBazarCache);
         calculateMonthlyBill();
         showToast(`${getEnglishMonthYear(m)} মাসের অবশিষ্ট বাজার ৳ ${val.toFixed(2)} সেভ হয়েছে।`);
         db.ref(`settings/leftoverBazar/${m}`).set(val).catch(() => {});
@@ -1547,7 +1551,7 @@
 
         const payload = { date: dateVal, mainBazar: mainVal, breakfastBazar: breakfastVal };
         bazarCache[dateVal] = payload;
-        writeLocalCache('bazar', bazarCache);
+        writeLocalCacheImmediate('bazar', bazarCache);
         resetBazarForm();
         renderBazarTable();
         calculateMonthlyBill();
@@ -1570,7 +1574,7 @@
     function deleteBazar(dateKey) {
         if (!confirm(`${dateKey} তারিখের বাজার এন্ট্রি মুছে ফেলতে চান?`)) return;
         delete bazarCache[dateKey];
-        writeLocalCache('bazar', bazarCache);
+        writeLocalCacheImmediate('bazar', bazarCache);
         renderBazarTable();
         calculateMonthlyBill();
         showToast(`${dateKey} তারিখের বাজার মুছে ফেলা হয়েছে।`);
@@ -1746,7 +1750,7 @@
         const targetKey = key || db.ref('members').push().key;
 
         membersCache[targetKey] = Object.assign({}, membersCache[targetKey] || {}, payload);
-        writeLocalCache('members', membersCache);
+        writeLocalCacheImmediate('members', membersCache);
         resetMemberForm();
         scheduleFullRender();
         showToast('সদস্য তথ্য সেভ হয়েছে।');
@@ -1778,7 +1782,7 @@
         if (!m) return;
         const nextStatus = (m.status === 'inactive') ? 'active' : 'inactive';
         membersCache[key].status = nextStatus;
-        writeLocalCache('members', membersCache);
+        writeLocalCacheImmediate('members', membersCache);
         scheduleFullRender();
         showToast(`${m.name} এখন ${nextStatus === 'inactive' ? 'Inactive (নিষ্ক্রিয়)' : 'Active (সক্রিয়)'}।`);
         db.ref(`members/${key}/status`).set(nextStatus).catch(() => {});
@@ -1793,7 +1797,7 @@
         if (!confirmed) return;
 
         delete membersCache[key];
-        writeLocalCache('members', membersCache);
+        writeLocalCacheImmediate('members', membersCache);
         scheduleFullRender();
         showToast(`${mName} তালিকা থেকে মুছে ফেলা হয়েছে।`);
         db.ref(`members/${key}`).remove().catch(() => {});
@@ -1826,7 +1830,7 @@
             updates[`${key}/serialNo`] = newSerial;
         });
 
-        writeLocalCache('members', membersCache);
+        writeLocalCacheImmediate('members', membersCache);
         scheduleFullRender();
         showToast('সকল সদস্যের আইডি 1 থেকে ক্রমানুসারে আপডেট হয়েছে।');
         db.ref('members').update(updates).catch(() => {});
@@ -2011,7 +2015,7 @@
             dayUpdates[key] = itemVal;
         });
 
-        writeLocalCache('attendance', attendanceCache);
+        writeLocalCacheImmediate('attendance', attendanceCache);
         calculateMonthlyBill();
         renderDayByDayReport();
         showToast(`${dateVal} তারিখের এন্ট্রি সেভ হয়েছে।`);
@@ -2104,6 +2108,40 @@
         };
     }
 
+    function persistPaidValue(monthVal, mKey, safeVal) {
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingPaidDrafts[draftKey] = safeVal;
+
+        if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
+        paidByMonthCache[monthVal][mKey] = safeVal;
+        writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
+
+        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(safeVal)
+            .then(() => {
+                delete pendingPaidDrafts[draftKey];
+            })
+            .catch(() => {
+                showToast('নেটওয়ার্ক বা পারমিশন সমস্যার কারণে জমা সার্ভারে সেভ হয়নি!', 3500);
+            });
+    }
+
+    function persistDueValue(monthVal, mKey, safeVal) {
+        const draftKey = `${monthVal}__${mKey}`;
+        pendingDueDrafts[draftKey] = safeVal;
+
+        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
+        dueByMonthCache[monthVal][mKey] = safeVal;
+        writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
+
+        db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeVal)
+            .then(() => {
+                delete pendingDueDrafts[draftKey];
+            })
+            .catch(() => {
+                showToast('নেটওয়ার্ক বা পারমিশন সমস্যার কারণে বকেয়া সার্ভারে সেভ হয়নি!', 3500);
+            });
+    }
+
     function handleInlineDueChange(mKey, rawValue) {
         const monthVal = getSelectedMonth();
         if (!membersCache[mKey]) return;
@@ -2114,19 +2152,16 @@
 
         const draftKey = `${monthVal}__${mKey}`;
         pendingDueDrafts[draftKey] = safeVal;
-
         if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
         dueByMonthCache[monthVal][mKey] = safeVal;
-        writeLocalCache('dueByMonth', dueByMonthCache);
+        writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
 
         calculateMonthlyBill(mKey);
 
         if (dueSyncTimers[draftKey]) clearTimeout(dueSyncTimers[draftKey]);
         dueSyncTimers[draftKey] = setTimeout(() => {
-            db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeVal)
-                .then(() => { delete pendingDueDrafts[draftKey]; })
-                .catch(() => {});
-        }, 400);
+            persistDueValue(monthVal, mKey, safeVal);
+        }, 150);
     }
 
     function commitInlineDueBlur(mKey, inputEl) {
@@ -2136,17 +2171,8 @@
         const safeVal = isNaN(parsed) ? 0 : parsed;
         inputEl.value = safeVal;
 
-        const draftKey = `${monthVal}__${mKey}`;
-        pendingDueDrafts[draftKey] = safeVal;
-
-        if (!dueByMonthCache[monthVal]) dueByMonthCache[monthVal] = {};
-        dueByMonthCache[monthVal][mKey] = safeVal;
-        writeLocalCache('dueByMonth', dueByMonthCache);
-
         calculateMonthlyBill(mKey);
-        db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeVal)
-            .then(() => { delete pendingDueDrafts[draftKey]; })
-            .catch(() => {});
+        persistDueValue(monthVal, mKey, safeVal);
     }
 
     function handleInlinePaidChange(mKey, rawValue) {
@@ -2159,19 +2185,16 @@
 
         const draftKey = `${monthVal}__${mKey}`;
         pendingPaidDrafts[draftKey] = safeVal;
-
         if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
         paidByMonthCache[monthVal][mKey] = safeVal;
-        writeLocalCache('paidByMonth', paidByMonthCache);
+        writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
 
         calculateMonthlyBill(mKey);
 
         if (paidSyncTimers[draftKey]) clearTimeout(paidSyncTimers[draftKey]);
         paidSyncTimers[draftKey] = setTimeout(() => {
-            db.ref(`paidByMonth/${monthVal}/${mKey}`).set(safeVal)
-                .then(() => { delete pendingPaidDrafts[draftKey]; })
-                .catch(() => {});
-        }, 400);
+            persistPaidValue(monthVal, mKey, safeVal);
+        }, 150);
     }
 
     function commitInlinePaidBlur(mKey, inputEl) {
@@ -2181,17 +2204,8 @@
         const safeVal = isNaN(parsed) || parsed < 0 ? 0 : parsed;
         inputEl.value = safeVal;
 
-        const draftKey = `${monthVal}__${mKey}`;
-        pendingPaidDrafts[draftKey] = safeVal;
-
-        if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
-        paidByMonthCache[monthVal][mKey] = safeVal;
-        writeLocalCache('paidByMonth', paidByMonthCache);
-
         calculateMonthlyBill(mKey);
-        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(safeVal)
-            .then(() => { delete pendingPaidDrafts[draftKey]; })
-            .catch(() => {});
+        persistPaidValue(monthVal, mKey, safeVal);
     }
 
     function carryForwardDueFromPreviousMonth() {
@@ -2220,7 +2234,7 @@
             dbUpdates[r.key] = carryAmount;
         });
 
-        writeLocalCache('dueByMonth', dueByMonthCache);
+        writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
         calculateMonthlyBill();
         showToast(`${getEnglishMonthYear(prevMonth)} মাসের বকেয়া ${getEnglishMonthYear(currentMonth)}-এ যুক্ত হয়েছে!`);
         db.ref(`dueByMonth/${currentMonth}`).update(dbUpdates).catch(() => {});
@@ -2404,12 +2418,7 @@
         }
 
         const finalRemainingDue = Math.max(0, gross - finalPaid);
-        const draftKey = `${monthVal}__${mKey}`;
-        pendingPaidDrafts[draftKey] = finalPaid;
-
-        if (!paidByMonthCache[monthVal]) paidByMonthCache[monthVal] = {};
-        paidByMonthCache[monthVal][mKey] = finalPaid;
-        writeLocalCache('paidByMonth', paidByMonthCache);
+        persistPaidValue(monthVal, mKey, finalPaid);
 
         const statusLabel = finalRemainingDue === 0 ? 'PAID (সম্পূর্ণ পরিশোধিত)' : 'PARTIAL PAID (আংশিক জমা)';
         const message =
@@ -2430,10 +2439,6 @@
         setTimeout(() => {
             calculateMonthlyBill();
         }, 50);
-
-        db.ref(`paidByMonth/${monthVal}/${mKey}`).set(finalPaid)
-            .then(() => { delete pendingPaidDrafts[draftKey]; })
-            .catch(() => {});
     }
 
     function populateDayByDayMemberSelect() {
