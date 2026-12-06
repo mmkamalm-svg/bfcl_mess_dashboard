@@ -1362,13 +1362,34 @@
     });
 
     function forceSyncAndCalculateBill() {
-        db.ref('paidByMonth').once('value', snap => {
-            paidByMonthCache = snap.exists() ? (snap.val() || {}) : {};
+        const m = getSelectedMonth();
+        showToast('সার্ভার থেকে জমা ও হিসাব সিঙ্ক হচ্ছে...');
+        Promise.all([
+            db.ref('paidByMonth').once('value'),
+            db.ref('dueByMonth').once('value'),
+            db.ref('members').once('value'),
+            db.ref('bazar').once('value'),
+            db.ref('attendance').once('value')
+        ]).then(([paidSnap, dueSnap, memSnap, bazSnap, attSnap]) => {
+            paidByMonthCache = paidSnap.exists() ? (paidSnap.val() || {}) : {};
+            dueByMonthCache = dueSnap.exists() ? (dueSnap.val() || {}) : {};
+            if (memSnap.exists()) membersCache = memSnap.val() || {};
+            if (bazSnap.exists()) bazarCache = bazSnap.val() || {};
+            if (attSnap.exists()) attendanceCache = attSnap.val() || {};
+
             writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
+            writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
+            writeLocalCacheImmediate('members', membersCache);
+            writeLocalCacheImmediate('bazar', bazarCache);
+            writeLocalCacheImmediate('attendance', attendanceCache);
+
             calculateMonthlyBill();
-            showToast('জমা ও বকেয়ার ডাটা সার্ভার থেকে সিঙ্ক হয়েছে!');
+            const monthPaidObj = paidByMonthCache[m] || {};
+            const paidCount = Object.values(monthPaidObj).filter(v => Number(v) > 0).length;
+            showToast(`সিঙ্ক সম্পন্ন! (${getEnglishMonthYear(m)}: ${paidCount} জনের জমা পাওয়া গেছে)`);
         }).catch(() => {
             calculateMonthlyBill();
+            showToast('সার্ভার থেকে ডেটা আনতে সমস্যা হয়েছে—নেটওয়ার্ক বা Firebase Rule চেক করুন!', 3500);
         });
     }
 
