@@ -2801,20 +2801,35 @@
             .filter(tr => tr.style.display !== 'none');
 
         const targetPages = 6;
-        const rowsPerPage = visibleRows.length > targetPages
-            ? Math.max(12, Math.ceil(visibleRows.length / targetPages))
-            : 12;
-
+        const totalRows = visibleRows.length;
         const chunks = [];
-        if (visibleRows.length === 0) {
+
+        if (totalRows === 0) {
             chunks.push({ rows: [], isFirst: true, isLast: true });
+        } else if (totalRows <= targetPages) {
+            chunks.push({ rows: visibleRows, isFirst: true, isLast: true });
         } else {
-            for (let i = 0; i < visibleRows.length; i += rowsPerPage) {
+            const firstPageRows = Math.max(1, Math.floor(totalRows / targetPages) - 2);
+            const remainingRows = totalRows - firstPageRows;
+            const otherPageSize = Math.ceil(remainingRows / (targetPages - 1));
+
+            let startIdx = 0;
+            chunks.push({
+                rows: visibleRows.slice(0, firstPageRows),
+                isFirst: true,
+                isLast: firstPageRows >= totalRows
+            });
+            startIdx = firstPageRows;
+
+            for (let p = 1; p < targetPages && startIdx < totalRows; p++) {
+                const isLastChunk = (p === targetPages - 1) || (startIdx + otherPageSize >= totalRows);
+                const endIdx = isLastChunk ? totalRows : startIdx + otherPageSize;
                 chunks.push({
-                    rows: visibleRows.slice(i, i + rowsPerPage),
-                    isFirst: i === 0,
-                    isLast: i + rowsPerPage >= visibleRows.length
+                    rows: visibleRows.slice(startIdx, endIdx),
+                    isFirst: false,
+                    isLast: isLastChunk
                 });
+                startIdx = endIdx;
             }
         }
 
