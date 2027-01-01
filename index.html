@@ -283,7 +283,7 @@
 
         .print-month-banner h2 {
             margin: 0;
-            font-size: 20px;
+            font-size: 21px;
             color: #2c3e50;
         }
 
@@ -296,7 +296,29 @@
 
         .print-sign-col {
             display: none;
-            min-width: 130px;
+            min-width: 150px;
+        }
+
+        .pdf-signature-footer {
+            display: none;
+            margin-top: 32px;
+            padding-top: 12px;
+        }
+
+        .pdf-signature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 36px;
+            text-align: center;
+            color: #000000;
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .pdf-sign-line {
+            border-top: 1.5px solid #2c3e50;
+            padding-top: 6px;
+            margin-top: 36px;
         }
 
         table {
@@ -569,12 +591,12 @@
             max-width: 90%;
         }
 
-        /* হুবহু প্রিন্ট পেজের মতো PDF ক্যানভাস লেআউট */
+        /* হুবহু প্রিন্ট মোডের মতো PDF ক্যানভাস লেআউট */
         .pdf-print-mirror {
             background: #ffffff !important;
             color: #000000 !important;
-            padding: 10px 12px !important;
-            width: 1122px !important;
+            padding: 14px 16px !important;
+            width: 1260px !important;
             box-sizing: border-box !important;
         }
 
@@ -585,14 +607,18 @@
 
         .pdf-print-mirror .print-month-banner {
             display: block !important;
-            margin-bottom: 8px !important;
-            padding-bottom: 6px !important;
+            margin-bottom: 10px !important;
+            padding-bottom: 8px !important;
         }
 
         .pdf-print-mirror .print-sign-col {
             display: table-cell !important;
-            min-width: 135px !important;
-            width: 145px !important;
+            min-width: 155px !important;
+            width: 165px !important;
+        }
+
+        .pdf-print-mirror .pdf-signature-footer {
+            display: block !important;
         }
 
         .pdf-print-mirror .table-responsive {
@@ -601,23 +627,23 @@
 
         .pdf-print-mirror table {
             width: 100% !important;
-            table-layout: fixed !important;
+            table-layout: auto !important;
             border-collapse: collapse !important;
-            font-size: 13px !important;
-            line-height: 1.35 !important;
+            font-size: 14px !important;
+            line-height: 1.45 !important;
             box-shadow: none !important;
             border-radius: 0 !important;
-            margin-top: 0 !important;
+            margin-top: 4px !important;
         }
 
         .pdf-print-mirror th,
         .pdf-print-mirror td {
-            padding: 7px 6px !important;
-            border: 1px solid #666 !important;
+            padding: 9px 8px !important;
+            border: 1px solid #777 !important;
+            white-space: nowrap !important;
             color: #000000 !important;
-            font-size: 12.5px !important;
+            font-size: 13.5px !important;
             vertical-align: middle !important;
-            word-break: break-word;
         }
 
         .pdf-print-mirror .due-inline-input,
@@ -657,6 +683,10 @@
                 display: table-cell !important;
                 min-width: 155px !important;
                 width: 165px !important;
+            }
+
+            #monthlyBillTab .pdf-signature-footer {
+                display: block !important;
             }
 
             body.printing-statement #printModal,
@@ -1063,7 +1093,7 @@
                 </div>
             </div>
 
-            <div style="display: flex; gap: 12px; align-items: center; margin: 15px 0; flex-wrap: wrap;">
+            <div class="pdf-rate-bar" style="display: flex; gap: 12px; align-items: center; margin: 15px 0; flex-wrap: wrap;">
                 <button type="button" class="action-btn no-print" onclick="forceSyncAndCalculateBill()" style="width: auto;">হিসাব ও সিঙ্ক রিফ্রেশ করুন</button>
                 <div style="background: #e8f8f5; border: 1px solid #1abc9c; padding: 8px 12px; border-radius: 6px; font-weight: bold; color: #0e6251; font-size: 13px;">
                     মিল রেট (Meal Rate): <span id="calculatedMealRateDisplay" style="font-size: 16px; color: #d35400;">৳ ০.০০</span>
@@ -1076,7 +1106,7 @@
                 </div>
             </div>
 
-            <div style="background: #fdfefe; border: 2px dashed #2c3e50; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 12px; text-align: center;">
+            <div class="pdf-summary-bar" style="background: #fdfefe; border: 2px dashed #2c3e50; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 12px; text-align: center;">
                 <div>
                     <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট মূল বাজার</span>
                     <strong id="summaryMainBazarTotal" style="font-size: 15.5px; color: #2c3e50;">৳ ০.০০</strong>
@@ -1147,6 +1177,14 @@
                         </tr>
                     </tfoot>
                 </table>
+            </div>
+
+            <div class="pdf-signature-footer">
+                <div class="pdf-signature-grid">
+                    <div><div class="pdf-sign-line">প্রস্তুতকারক (Prepared By)</div></div>
+                    <div><div class="pdf-sign-line">হিসাবরক্ষক (Accounts)</div></div>
+                    <div><div class="pdf-sign-line">অনুমোদনকারী (Approved By)</div></div>
+                </div>
             </div>
         </div>
     </div>
@@ -1307,26 +1345,16 @@
 
     function getMemberDueForMonth(yyyyMm, mKey, memberObj) {
         const draftKey = `${yyyyMm}__${mKey}`;
-        if (pendingDueDrafts[draftKey] !== undefined) {
-            return Number(pendingDueDrafts[draftKey]) || 0;
-        }
-        if (dueByMonthCache?.[yyyyMm] && dueByMonthCache[yyyyMm][mKey] !== undefined) {
-            return Number(dueByMonthCache[yyyyMm][mKey]) || 0;
-        }
-        if (yyyyMm === '2026-11' && memberObj && memberObj.due !== undefined) {
-            return Number(memberObj.due) || 0;
-        }
+        if (pendingDueDrafts[draftKey] !== undefined) return Number(pendingDueDrafts[draftKey]) || 0;
+        if (dueByMonthCache?.[yyyyMm] && dueByMonthCache[yyyyMm][mKey] !== undefined) return Number(dueByMonthCache[yyyyMm][mKey]) || 0;
+        if (yyyyMm === '2026-11' && memberObj && memberObj.due !== undefined) return Number(memberObj.due) || 0;
         return 0;
     }
 
     function getMemberPaidForMonth(yyyyMm, mKey) {
         const draftKey = `${yyyyMm}__${mKey}`;
-        if (pendingPaidDrafts[draftKey] !== undefined) {
-            return Number(pendingPaidDrafts[draftKey]) || 0;
-        }
-        if (paidByMonthCache?.[yyyyMm] && paidByMonthCache[yyyyMm][mKey] !== undefined) {
-            return Number(paidByMonthCache[yyyyMm][mKey]) || 0;
-        }
+        if (pendingPaidDrafts[draftKey] !== undefined) return Number(pendingPaidDrafts[draftKey]) || 0;
+        if (paidByMonthCache?.[yyyyMm] && paidByMonthCache[yyyyMm][mKey] !== undefined) return Number(paidByMonthCache[yyyyMm][mKey]) || 0;
         return 0;
     }
 
@@ -1336,10 +1364,7 @@
         let m = Number(parts[1]);
         if (!y || !m) return '';
         m -= 1;
-        if (m < 1) {
-            m = 12;
-            y -= 1;
-        }
+        if (m < 1) { m = 12; y -= 1; }
         return `${y}-${String(m).padStart(2, '0')}`;
     }
 
@@ -1670,9 +1695,7 @@
 
     function analyzePhoneNumber(rawPhone) {
         const trimmed = String(rawPhone || '').trim();
-        if (!trimmed) {
-            return { state: 'empty', isValid: true, normalized: '', uniqueCode: 'NO-NUM', message: 'নম্বর খালি আছে (ঐচ্ছিক)' };
-        }
+        if (!trimmed) return { state: 'empty', isValid: true, normalized: '', uniqueCode: 'NO-NUM', message: 'নম্বর খালি আছে (ঐচ্ছিক)' };
         let digits = trimmed.replace(/[^0-9]/g, '');
         if (digits.startsWith('880') && digits.length === 13) digits = digits.slice(2);
 
@@ -2119,28 +2142,13 @@
             const eggBill = st.egg * eggRateCache;
             const grossBill = bazarBill + breakfastBill + eggBill + st.due;
             const remainingDue = Math.max(0, grossBill - st.paid);
-            return {
-                ...st,
-                bazarBill,
-                breakfastBill,
-                eggBill,
-                grossBill,
-                remainingDue
-            };
+            return { ...st, bazarBill, breakfastBill, eggBill, grossBill, remainingDue };
         });
 
         return {
-            mainBazarTotal,
-            breakfastBazarTotal,
-            totalMealsAll,
-            totalBreakfastAll,
-            totalEggQtyAll,
-            totalEggBillAll,
-            leftoverBazarAmount,
-            netMealBazar,
-            mealRate,
-            breakfastRate,
-            rows
+            mainBazarTotal, breakfastBazarTotal, totalMealsAll, totalBreakfastAll,
+            totalEggQtyAll, totalEggBillAll, leftoverBazarAmount, netMealBazar,
+            mealRate, breakfastRate, rows
         };
     }
 
@@ -2153,12 +2161,8 @@
         writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
 
         db.ref(`paidByMonth/${monthVal}/${mKey}`).set(safeVal)
-            .then(() => {
-                delete pendingPaidDrafts[draftKey];
-            })
-            .catch(() => {
-                showToast('নেটওয়ার্ক বা পারমিশন সমস্যার কারণে জমা সার্ভারে সেভ হয়নি!', 3500);
-            });
+            .then(() => { delete pendingPaidDrafts[draftKey]; })
+            .catch(() => { showToast('নেটওয়ার্ক বা পারমিশন সমস্যার কারণে জমা সার্ভারে সেভ হয়নি!', 3500); });
     }
 
     function persistDueValue(monthVal, mKey, safeVal) {
@@ -2170,18 +2174,13 @@
         writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
 
         db.ref(`dueByMonth/${monthVal}/${mKey}`).set(safeVal)
-            .then(() => {
-                delete pendingDueDrafts[draftKey];
-            })
-            .catch(() => {
-                showToast('নেটওয়ার্ক বা পারমিশন সমস্যার কারণে বকেয়া সার্ভারে সেভ হয়নি!', 3500);
-            });
+            .then(() => { delete pendingDueDrafts[draftKey]; })
+            .catch(() => { showToast('নেটওয়ার্ক বা পারমিশন সমস্যার কারণে বকেয়া সার্ভারে সেভ হয়নি!', 3500); });
     }
 
     function handleInlineDueChange(mKey, rawValue) {
         const monthVal = getSelectedMonth();
         if (!membersCache[mKey]) return;
-
         const trimmed = String(rawValue ?? '').trim();
         const parsed = trimmed === '' ? 0 : Number(trimmed);
         const safeVal = isNaN(parsed) ? 0 : parsed;
@@ -2193,11 +2192,8 @@
         writeLocalCacheImmediate('dueByMonth', dueByMonthCache);
 
         calculateMonthlyBill(mKey);
-
         if (dueSyncTimers[draftKey]) clearTimeout(dueSyncTimers[draftKey]);
-        dueSyncTimers[draftKey] = setTimeout(() => {
-            persistDueValue(monthVal, mKey, safeVal);
-        }, 150);
+        dueSyncTimers[draftKey] = setTimeout(() => persistDueValue(monthVal, mKey, safeVal), 150);
     }
 
     function commitInlineDueBlur(mKey, inputEl) {
@@ -2206,7 +2202,6 @@
         const parsed = Number(inputEl.value);
         const safeVal = isNaN(parsed) ? 0 : parsed;
         inputEl.value = safeVal;
-
         calculateMonthlyBill(mKey);
         persistDueValue(monthVal, mKey, safeVal);
     }
@@ -2214,7 +2209,6 @@
     function handleInlinePaidChange(mKey, rawValue) {
         const monthVal = getSelectedMonth();
         if (!membersCache[mKey]) return;
-
         const trimmed = String(rawValue ?? '').trim();
         const parsed = trimmed === '' ? 0 : Number(trimmed);
         const safeVal = isNaN(parsed) || parsed < 0 ? 0 : parsed;
@@ -2226,11 +2220,8 @@
         writeLocalCacheImmediate('paidByMonth', paidByMonthCache);
 
         calculateMonthlyBill(mKey);
-
         if (paidSyncTimers[draftKey]) clearTimeout(paidSyncTimers[draftKey]);
-        paidSyncTimers[draftKey] = setTimeout(() => {
-            persistPaidValue(monthVal, mKey, safeVal);
-        }, 150);
+        paidSyncTimers[draftKey] = setTimeout(() => persistPaidValue(monthVal, mKey, safeVal), 150);
     }
 
     function commitInlinePaidBlur(mKey, inputEl) {
@@ -2239,7 +2230,6 @@
         const parsed = Number(inputEl.value);
         const safeVal = isNaN(parsed) || parsed < 0 ? 0 : parsed;
         inputEl.value = safeVal;
-
         calculateMonthlyBill(mKey);
         persistPaidValue(monthVal, mKey, safeVal);
     }
@@ -2251,18 +2241,13 @@
 
         const prevData = computeMonthBillData(prevMonth);
         const hasAnyActivity = prevData.rows.some(r => r.meal > 0 || r.breakfast > 0 || r.egg > 0 || r.due > 0 || r.paid > 0);
-        if (!hasAnyActivity) {
-            return showToast(`${getEnglishMonthYear(prevMonth)} মাসে আনার মতো কোনো বকেয়া ডাটা পাওয়া যায়নি।`);
-        }
+        if (!hasAnyActivity) return showToast(`${getEnglishMonthYear(prevMonth)} মাসে আনার মতো কোনো বকেয়া ডাটা পাওয়া যায়নি।`);
 
-        const ok = confirm(
-            `${getEnglishMonthYear(prevMonth)} মাসের অবশিষ্ট বকেয়াগুলো কি ${getEnglishMonthYear(currentMonth)} মাসের "বকেয়া" ঘরে অটো বসিয়ে দেবো?`
-        );
+        const ok = confirm(`${getEnglishMonthYear(prevMonth)} মাসের অবশিষ্ট বকেয়াগুলো কি ${getEnglishMonthYear(currentMonth)} মাসের "বকেয়া" ঘরে অটো বসিয়ে দেবো?`);
         if (!ok) return;
 
         if (!dueByMonthCache[currentMonth]) dueByMonthCache[currentMonth] = {};
         const dbUpdates = {};
-
         prevData.rows.forEach(r => {
             const carryAmount = Number(r.remainingDue.toFixed(2));
             dueByMonthCache[currentMonth][r.key] = carryAmount;
@@ -2311,9 +2296,7 @@
                 if (grossCell) grossCell.innerHTML = `<strong>৳ ${st.grossBill.toFixed(2)}</strong>`;
 
                 const remCell = tr.querySelector('.row-remaining-due');
-                if (remCell) {
-                    remCell.innerHTML = `<strong style="color:${st.remainingDue > 0 ? '#c0392b' : '#196f3d'};">৳ ${st.remainingDue.toFixed(2)}</strong>`;
-                }
+                if (remCell) remCell.innerHTML = `<strong style="color:${st.remainingDue > 0 ? '#c0392b' : '#196f3d'};">৳ ${st.remainingDue.toFixed(2)}</strong>`;
 
                 const paidBtn = tr.querySelector('.wa-paid-btn');
                 if (paidBtn) {
@@ -2407,17 +2390,13 @@
         const url = cleanPhone
             ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`
             : `https://api.whatsapp.com/send?text=${encodedText}`;
-
         const win = window.open(url, '_blank', 'noopener,noreferrer');
-        if (!win) {
-            window.location.href = url;
-        }
+        if (!win) window.location.href = url;
     }
 
     function shareBillOnWhatsApp(mKey, meal, breakfast, egg, bazarBill, breakfastBill, eggBill, due, grossBill, paid, remainingDue, mealRate, breakfastRate, eggRate) {
         const member = membersCache[mKey];
         if (!member) return;
-
         const monthVal = getSelectedMonth();
         const engMonth = getEnglishMonthYear(monthVal);
         const currentPaid = Number(getMemberPaidForMonth(monthVal, mKey)) || 0;
@@ -2449,16 +2428,13 @@
     function markPaidAndShareStatement(mKey, grossBill, currentPaid, meal = 0, breakfast = 0, egg = 0, bazarBill = 0, breakfastBill = 0, eggBill = 0, due = 0, mealRate = 0, breakfastRate = 0, eggRate = eggRateCache) {
         const member = membersCache[mKey];
         if (!member) return;
-
         const monthVal = getSelectedMonth();
         const engMonth = getEnglishMonthYear(monthVal);
         const gross = Number(grossBill) || 0;
         const existingPaid = Number(currentPaid ?? getMemberPaidForMonth(monthVal, mKey)) || 0;
 
         if (existingPaid > 0 && existingPaid < gross) {
-            const confirmFull = confirm(
-                `${member.name}-এর জমা ঘরে ইতিমধ্যে ৳ ${existingPaid.toFixed(2)} বসানো আছে (মোট বিল ৳ ${gross.toFixed(2)})।\n\nএটা কি ফুল পেমেন্ট (৳ ${gross.toFixed(2)}) হিসেবে আপডেট করে WhatsApp-এ পাঠাবো?\n(শুধু বর্তমান ম্যানুয়াল জমা দিয়ে মেসেজ পাঠাতে "Cancel" চেপে পাশের "WhatsApp" বাটনে ক্লিক করুন।)`
-            );
+            const confirmFull = confirm(`${member.name}-এর জমা ঘরে ইতিমধ্যে ৳ ${existingPaid.toFixed(2)} বসানো আছে (মোট বিল ৳ ${gross.toFixed(2)})।\n\nএটা কি ফুল পেমেন্ট (৳ ${gross.toFixed(2)}) হিসেবে আপডেট করে WhatsApp-এ পাঠাবো?`);
             if (!confirmFull) return;
         }
 
@@ -2680,7 +2656,7 @@
             });
         }
 
-        const width = cloneEl.scrollWidth || 1122;
+        const width = cloneEl.scrollWidth || 1260;
         const height = cloneEl.scrollHeight || 800;
         const serializer = new XMLSerializer();
         const xhtml = serializer.serializeToString(cloneEl);
@@ -2721,92 +2697,52 @@
         }
     }
 
-    function isExportHiddenCell(el) {
-        return Boolean(
-            el.classList?.contains('no-print') ||
-            el.classList?.contains('remaining-due-col') ||
-            getComputedStyle(el).display === 'none'
-        );
-    }
-
-    async function renderTableChunkCanvas(bannerHtml, tableEl, rowsSlice, includeFooter) {
+    async function renderPrintMirrorChunkCanvas(sourceEl, tableEl, rowsSlice, isLastPage) {
         const chunkWrap = document.createElement('div');
         chunkWrap.className = 'pdf-print-mirror';
+
+        const bannerEl = sourceEl.querySelector('.print-month-banner');
+        const bannerHtml = bannerEl
+            ? bannerEl.outerHTML
+            : `<div class="print-month-banner" style="display:block;"><h2>BAY FISHING CORPORATION LTD</h2><h3>${getEnglishMonthYear(getSelectedMonth())}</h3></div>`;
 
         const bannerDiv = document.createElement('div');
         bannerDiv.innerHTML = bannerHtml;
         chunkWrap.appendChild(bannerDiv.firstElementChild || bannerDiv);
 
+        const rateBar = sourceEl.querySelector('.pdf-rate-bar');
+        if (rateBar) {
+            const rateClone = rateBar.cloneNode(true);
+            rateClone.querySelectorAll('.no-print').forEach(el => el.remove());
+            chunkWrap.appendChild(rateClone);
+        }
+
+        const summaryBar = sourceEl.querySelector('.pdf-summary-bar');
+        if (summaryBar) {
+            chunkWrap.appendChild(summaryBar.cloneNode(true));
+        }
+
         const tableClone = document.createElement('table');
         const origThead = tableEl.querySelector('thead');
-        const origThs = Array.from(origThead?.querySelectorAll('th') || []);
-        const visibleColIndices = [];
-        const visibleColWidths = [];
-
-        origThs.forEach((th, idx) => {
-            if (!isExportHiddenCell(th)) {
-                visibleColIndices.push(idx);
-                visibleColWidths.push(th.getBoundingClientRect().width || 80);
-            }
-        });
-
-        if (origThead) {
-            const theadClone = document.createElement('thead');
-            origThead.querySelectorAll('tr').forEach(tr => {
-                const trClone = document.createElement('tr');
-                const cells = Array.from(tr.children);
-                visibleColIndices.forEach(cIdx => {
-                    if (cells[cIdx]) trClone.appendChild(cells[cIdx].cloneNode(true));
-                });
-                theadClone.appendChild(trClone);
-            });
-            tableClone.appendChild(theadClone);
-        }
+        if (origThead) tableClone.appendChild(origThead.cloneNode(true));
 
         const tbodyClone = document.createElement('tbody');
-        rowsSlice.forEach(tr => {
-            const trClone = document.createElement('tr');
-            const cells = Array.from(tr.children);
-            visibleColIndices.forEach(cIdx => {
-                if (cells[cIdx]) trClone.appendChild(cells[cIdx].cloneNode(true));
-            });
-            tbodyClone.appendChild(trClone);
-        });
+        rowsSlice.forEach(tr => tbodyClone.appendChild(tr.cloneNode(true)));
         tableClone.appendChild(tbodyClone);
 
-        if (includeFooter) {
+        if (isLastPage) {
             const origTfoot = tableEl.querySelector('tfoot');
-            if (origTfoot) {
-                const tfootClone = document.createElement('tfoot');
-                origTfoot.querySelectorAll('tr').forEach(tr => {
-                    const trClone = document.createElement('tr');
-                    trClone.className = tr.className;
-                    Array.from(tr.children).forEach(td => {
-                        if (isExportHiddenCell(td)) return;
-                        const tdClone = td.cloneNode(true);
-                        const span = Number(tdClone.getAttribute('colspan') || 1);
-                        if (span > 1) {
-                            const hiddenInSpan = Array.from(tr.children).filter(
-                                c => c.compareDocumentPosition(td) & Node.DOCUMENT_POSITION_FOLLOWING && isExportHiddenCell(c)
-                            ).length;
-                            if (hiddenInSpan > 0) tdClone.setAttribute('colspan', Math.max(1, span - hiddenInSpan));
-                        }
-                        trClone.appendChild(tdClone);
-                    });
-                    tfootClone.appendChild(trClone);
-                });
-                tableClone.appendChild(tfootClone);
-            }
+            if (origTfoot) tableClone.appendChild(origTfoot.cloneNode(true));
         }
 
-        const totalOrigW = visibleColWidths.reduce((sum, w) => sum + w, 0) || 1;
-        const cloneThs = Array.from(tableClone.querySelectorAll('thead th'));
-        cloneThs.forEach((th, i) => {
-            const w = visibleColWidths[i] || 80;
-            th.style.width = `${((w / totalOrigW) * 100).toFixed(2)}%`;
-        });
-
         chunkWrap.appendChild(tableClone);
+
+        if (isLastPage) {
+            const sigFooter = sourceEl.querySelector('.pdf-signature-footer');
+            if (sigFooter) {
+                chunkWrap.appendChild(sigFooter.cloneNode(true));
+            }
+        }
 
         const holder = document.createElement('div');
         holder.style.position = 'fixed';
@@ -2830,16 +2766,11 @@
         const printableW = pageW - marginPt * 2;
         const printableH = pageH - marginPt * 2;
 
-        const bannerEl = sourceEl.querySelector('.print-month-banner');
-        const bannerHtml = bannerEl
-            ? `<div class="print-month-banner" style="display:block;">${bannerEl.innerHTML}</div>`
-            : `<div class="print-month-banner" style="display:block;"><h2>BAY FISHING CORPORATION LTD</h2><h3>${getEnglishMonthYear(getSelectedMonth())}</h3></div>`;
-
         const tableEl = sourceEl.querySelector('table');
         const visibleRows = Array.from(tableEl?.querySelectorAll('tbody tr') || [])
             .filter(tr => tr.style.display !== 'none');
 
-        const rowsPerPage = 13;
+        const rowsPerPage = 12;
         const chunks = [];
         if (visibleRows.length === 0) {
             chunks.push({ rows: [], isLast: true });
@@ -2855,7 +2786,7 @@
         const pageItems = [];
         for (let idx = 0; idx < chunks.length; idx++) {
             const chunk = chunks[idx];
-            const canvas = await renderTableChunkCanvas(bannerHtml, tableEl, chunk.rows, chunk.isLast);
+            const canvas = await renderPrintMirrorChunkCanvas(sourceEl, tableEl, chunk.rows, chunk.isLast);
 
             let drawW = printableW;
             let drawH = (canvas.height / canvas.width) * drawW;
@@ -2864,7 +2795,7 @@
                 drawW = (canvas.width / canvas.height) * drawH;
             }
 
-            const jpegUrl = canvas.toDataURL('image/jpeg', 0.94);
+            const jpegUrl = canvas.toDataURL('image/jpeg', 0.95);
             pageItems.push({
                 jpegBytes: dataUrlToUint8Array(jpegUrl),
                 pixelWidth: canvas.width,
