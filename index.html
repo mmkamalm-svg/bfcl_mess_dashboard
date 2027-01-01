@@ -296,7 +296,7 @@
 
         .print-sign-col {
             display: none;
-            min-width: 150px;
+            min-width: 160px;
         }
 
         .pdf-signature-footer {
@@ -596,7 +596,7 @@
             background: #ffffff !important;
             color: #000000 !important;
             padding: 14px 16px !important;
-            width: 1260px !important;
+            width: 1280px !important;
             box-sizing: border-box !important;
         }
 
@@ -613,8 +613,26 @@
 
         .pdf-print-mirror .print-sign-col {
             display: table-cell !important;
-            min-width: 155px !important;
-            width: 165px !important;
+            min-width: 170px !important;
+            width: 180px !important;
+            border: 1px solid #666 !important;
+            background: #ffffff !important;
+        }
+
+        .pdf-print-mirror .paid-inline-input,
+        .pdf-print-mirror .print-paid-val,
+        .pdf-print-mirror .pdf-paid-total-val {
+            display: none !important;
+        }
+
+        .pdf-print-mirror .due-inline-input {
+            display: none !important;
+        }
+
+        .pdf-print-mirror .print-due-val {
+            display: inline !important;
+            color: #000000 !important;
+            font-weight: 800 !important;
         }
 
         .pdf-print-mirror .pdf-signature-footer {
@@ -646,17 +664,6 @@
             vertical-align: middle !important;
         }
 
-        .pdf-print-mirror .due-inline-input,
-        .pdf-print-mirror .paid-inline-input {
-            display: none !important;
-        }
-
-        .pdf-print-mirror .print-only-value {
-            display: inline !important;
-            color: #000000 !important;
-            font-weight: 800 !important;
-        }
-
         @page {
             size: A4 landscape;
             margin: 10mm;
@@ -681,8 +688,16 @@
 
             #monthlyBillTab .print-sign-col {
                 display: table-cell !important;
-                min-width: 155px !important;
-                width: 165px !important;
+                min-width: 170px !important;
+                width: 180px !important;
+                border: 1px solid #888 !important;
+                background: #ffffff !important;
+            }
+
+            #monthlyBillTab .paid-inline-input,
+            #monthlyBillTab .print-paid-val,
+            #monthlyBillTab .pdf-paid-total-val {
+                display: none !important;
             }
 
             #monthlyBillTab .pdf-signature-footer {
@@ -763,12 +778,11 @@
                 padding: 4px 8px !important;
             }
 
-            .due-inline-input,
-            .paid-inline-input {
+            .due-inline-input {
                 display: none !important;
             }
 
-            .print-only-value {
+            .print-due-val {
                 display: inline !important;
                 color: #000000 !important;
                 font-weight: 800 !important;
@@ -1127,7 +1141,7 @@
                     <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট বকেয়া বিল</span>
                     <strong id="summaryDueTotal" style="font-size: 15.5px; color: #e74c3c;">৳ ০.০০</strong>
                 </div>
-                <div>
+                <div class="pdf-paid-total-val">
                     <span style="font-size: 12px; color: #7f8c8d; display: block;">মোট জমা (Paid)</span>
                     <strong id="summaryPaidTotal" style="font-size: 15.5px; color: #196f3d;">৳ ০.০০</strong>
                 </div>
@@ -1170,7 +1184,7 @@
                             <td id="billFooterTotalEggBill">৳ ০.০০</td>
                             <td id="billFooterTotalDue" style="color: #e74c3c;">৳ ০.০০</td>
                             <td id="billFooterGrandTotal" style="color: #2c3e50; font-size: 13px;">৳ ০.০০</td>
-                            <td id="billFooterTotalPaid" style="color: #196f3d; font-size: 13px;">৳ ০.০০</td>
+                            <td id="billFooterTotalPaid" class="pdf-paid-total-val" style="color: #196f3d; font-size: 13px;">৳ ০.০০</td>
                             <td id="billFooterRemainingDue" class="remaining-due-col" style="color: #c0392b; font-size: 13.5px;">৳ ০.০০</td>
                             <td class="print-sign-col"></td>
                             <td class="no-print"></td>
@@ -2290,7 +2304,7 @@
                 if (printDueEl) printDueEl.textContent = `৳ ${st.due.toFixed(2)}`;
 
                 const printPaidEl = tr.querySelector('.print-paid-val');
-                if (printPaidEl) printPaidEl.textContent = `৳ ${st.paid.toFixed(2)}`;
+                if (printPaidEl) printPaidEl.textContent = '';
 
                 const grossCell = tr.querySelector('.row-gross-bill');
                 if (grossCell) grossCell.innerHTML = `<strong>৳ ${st.grossBill.toFixed(2)}</strong>`;
@@ -2328,9 +2342,9 @@
                         <span class="print-only-value print-due-val">৳ ${st.due.toFixed(2)}</span>
                     </td>
                     <td class="row-gross-bill"><strong>৳ ${st.grossBill.toFixed(2)}</strong></td>
-                    <td>
+                    <td class="paid-cell">
                         <input type="number" min="0" step="0.01" class="paid-inline-input" value="${st.paid}" oninput="handleInlinePaidChange('${st.key}', this.value)" onblur="commitInlinePaidBlur('${st.key}', this)">
-                        <span class="print-only-value print-paid-val">৳ ${st.paid.toFixed(2)}</span>
+                        <span class="print-only-value print-paid-val"></span>
                     </td>
                     <td class="row-remaining-due remaining-due-col"><strong style="color:${st.remainingDue > 0 ? '#c0392b' : '#196f3d'};">৳ ${st.remainingDue.toFixed(2)}</strong></td>
                     <td class="print-sign-col"></td>
@@ -2656,7 +2670,7 @@
             });
         }
 
-        const width = cloneEl.scrollWidth || 1260;
+        const width = cloneEl.scrollWidth || 1280;
         const height = cloneEl.scrollHeight || 800;
         const serializer = new XMLSerializer();
         const xhtml = serializer.serializeToString(cloneEl);
@@ -2732,7 +2746,11 @@
 
         if (isLastPage) {
             const origTfoot = tableEl.querySelector('tfoot');
-            if (origTfoot) tableClone.appendChild(origTfoot.cloneNode(true));
+            if (origTfoot) {
+                const tfootClone = origTfoot.cloneNode(true);
+                tfootClone.querySelectorAll('#billFooterTotalPaid').forEach(td => { td.textContent = ''; });
+                tableClone.appendChild(tfootClone);
+            }
         }
 
         chunkWrap.appendChild(tableClone);
@@ -2885,7 +2903,11 @@
     function printAllMonthlyBills() {
         document.body.classList.remove('printing-statement');
         document.getElementById('printModal').style.display = 'none';
+        const paidFooter = document.getElementById('billFooterTotalPaid');
+        const prevPaidFooterText = paidFooter ? paidFooter.textContent : '';
+        if (paidFooter) paidFooter.textContent = '';
         window.print();
+        if (paidFooter) paidFooter.textContent = prevPaidFooterText;
     }
 
     function openMemberStatement(mKey, mealRate, breakfastRate) {
