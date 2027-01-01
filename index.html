@@ -277,19 +277,19 @@
             display: none;
             text-align: center;
             border-bottom: 2px solid #2c3e50;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .print-month-banner h2 {
             margin: 0;
-            font-size: 21px;
+            font-size: 20px;
             color: #2c3e50;
         }
 
         .print-month-banner h3 {
-            margin: 4px 0 0 0;
-            font-size: 16px;
+            margin: 3px 0 0 0;
+            font-size: 15px;
             color: #0e6251;
             text-transform: uppercase;
         }
@@ -301,8 +301,8 @@
 
         .pdf-signature-footer {
             display: none;
-            margin-top: 32px;
-            padding-top: 12px;
+            margin-top: 22px;
+            padding-top: 8px;
         }
 
         .pdf-signature-grid {
@@ -311,14 +311,14 @@
             gap: 36px;
             text-align: center;
             color: #000000;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 700;
         }
 
         .pdf-sign-line {
             border-top: 1.5px solid #2c3e50;
-            padding-top: 6px;
-            margin-top: 36px;
+            padding-top: 5px;
+            margin-top: 30px;
         }
 
         table {
@@ -595,7 +595,7 @@
         .pdf-print-mirror {
             background: #ffffff !important;
             color: #000000 !important;
-            padding: 14px 16px !important;
+            padding: 8px 12px !important;
             width: 1280px !important;
             box-sizing: border-box !important;
         }
@@ -607,14 +607,24 @@
 
         .pdf-print-mirror .print-month-banner {
             display: block !important;
-            margin-bottom: 10px !important;
-            padding-bottom: 8px !important;
+            margin-bottom: 6px !important;
+            padding-bottom: 5px !important;
+        }
+
+        .pdf-print-mirror .pdf-rate-bar {
+            margin: 6px 0 !important;
+            gap: 8px !important;
+        }
+
+        .pdf-print-mirror .pdf-summary-bar {
+            padding: 8px 10px !important;
+            margin-bottom: 8px !important;
         }
 
         .pdf-print-mirror .print-sign-col {
             display: table-cell !important;
-            min-width: 170px !important;
-            width: 180px !important;
+            min-width: 165px !important;
+            width: 175px !important;
             border: 1px solid #666 !important;
             background: #ffffff !important;
         }
@@ -647,26 +657,26 @@
             width: 100% !important;
             table-layout: auto !important;
             border-collapse: collapse !important;
-            font-size: 14px !important;
-            line-height: 1.45 !important;
+            font-size: 13px !important;
+            line-height: 1.3 !important;
             box-shadow: none !important;
             border-radius: 0 !important;
-            margin-top: 4px !important;
+            margin-top: 2px !important;
         }
 
         .pdf-print-mirror th,
         .pdf-print-mirror td {
-            padding: 9px 8px !important;
+            padding: 5px 6px !important;
             border: 1px solid #777 !important;
             white-space: nowrap !important;
             color: #000000 !important;
-            font-size: 13.5px !important;
+            font-size: 12.5px !important;
             vertical-align: middle !important;
         }
 
         @page {
             size: A4 landscape;
-            margin: 10mm;
+            margin: 8mm;
         }
 
         @media print {
@@ -688,8 +698,8 @@
 
             #monthlyBillTab .print-sign-col {
                 display: table-cell !important;
-                min-width: 170px !important;
-                width: 180px !important;
+                min-width: 165px !important;
+                width: 175px !important;
                 border: 1px solid #888 !important;
                 background: #ffffff !important;
             }
@@ -734,8 +744,8 @@
             table {
                 width: 100% !important;
                 table-layout: auto !important;
-                font-size: 15px !important;
-                line-height: 1.5 !important;
+                font-size: 14px !important;
+                line-height: 1.4 !important;
                 box-shadow: none !important;
                 overflow: visible !important;
             }
@@ -759,23 +769,23 @@
 
             th,
             td {
-                padding: 11px 9px !important;
+                padding: 8px 8px !important;
                 border: 1px solid #888 !important;
                 white-space: nowrap;
                 color: #000000 !important;
-                font-size: 14.5px !important;
-                line-height: 1.45 !important;
+                font-size: 13.5px !important;
+                line-height: 1.35 !important;
                 vertical-align: middle !important;
             }
 
             th {
-                padding: 12px 9px !important;
-                font-size: 15px !important;
+                padding: 9px 8px !important;
+                font-size: 14px !important;
             }
 
             .serial-badge {
-                font-size: 13.5px !important;
-                padding: 4px 8px !important;
+                font-size: 12.5px !important;
+                padding: 3px 7px !important;
             }
 
             .due-inline-input {
@@ -786,7 +796,7 @@
                 display: inline !important;
                 color: #000000 !important;
                 font-weight: 800 !important;
-                font-size: 14.5px !important;
+                font-size: 13.5px !important;
             }
 
             body {
@@ -2711,29 +2721,31 @@
         }
     }
 
-    async function renderPrintMirrorChunkCanvas(sourceEl, tableEl, rowsSlice, isLastPage) {
+    async function renderPrintMirrorChunkCanvas(sourceEl, tableEl, rowsSlice, isFirstPage, isLastPage) {
         const chunkWrap = document.createElement('div');
         chunkWrap.className = 'pdf-print-mirror';
 
-        const bannerEl = sourceEl.querySelector('.print-month-banner');
-        const bannerHtml = bannerEl
-            ? bannerEl.outerHTML
-            : `<div class="print-month-banner" style="display:block;"><h2>BAY FISHING CORPORATION LTD</h2><h3>${getEnglishMonthYear(getSelectedMonth())}</h3></div>`;
+        if (isFirstPage) {
+            const bannerEl = sourceEl.querySelector('.print-month-banner');
+            const bannerHtml = bannerEl
+                ? bannerEl.outerHTML
+                : `<div class="print-month-banner" style="display:block;"><h2>BAY FISHING CORPORATION LTD</h2><h3>${getEnglishMonthYear(getSelectedMonth())}</h3></div>`;
 
-        const bannerDiv = document.createElement('div');
-        bannerDiv.innerHTML = bannerHtml;
-        chunkWrap.appendChild(bannerDiv.firstElementChild || bannerDiv);
+            const bannerDiv = document.createElement('div');
+            bannerDiv.innerHTML = bannerHtml;
+            chunkWrap.appendChild(bannerDiv.firstElementChild || bannerDiv);
 
-        const rateBar = sourceEl.querySelector('.pdf-rate-bar');
-        if (rateBar) {
-            const rateClone = rateBar.cloneNode(true);
-            rateClone.querySelectorAll('.no-print').forEach(el => el.remove());
-            chunkWrap.appendChild(rateClone);
-        }
+            const rateBar = sourceEl.querySelector('.pdf-rate-bar');
+            if (rateBar) {
+                const rateClone = rateBar.cloneNode(true);
+                rateClone.querySelectorAll('.no-print').forEach(el => el.remove());
+                chunkWrap.appendChild(rateClone);
+            }
 
-        const summaryBar = sourceEl.querySelector('.pdf-summary-bar');
-        if (summaryBar) {
-            chunkWrap.appendChild(summaryBar.cloneNode(true));
+            const summaryBar = sourceEl.querySelector('.pdf-summary-bar');
+            if (summaryBar) {
+                chunkWrap.appendChild(summaryBar.cloneNode(true));
+            }
         }
 
         const tableClone = document.createElement('table');
@@ -2780,7 +2792,7 @@
     async function generatePdfBlobFromElement(sourceEl) {
         const pageW = 841.89; // A4 Landscape pt
         const pageH = 595.28;
-        const marginPt = 16;
+        const marginPt = 12;
         const printableW = pageW - marginPt * 2;
         const printableH = pageH - marginPt * 2;
 
@@ -2788,14 +2800,19 @@
         const visibleRows = Array.from(tableEl?.querySelectorAll('tbody tr') || [])
             .filter(tr => tr.style.display !== 'none');
 
-        const rowsPerPage = 12;
+        const targetPages = 6;
+        const rowsPerPage = visibleRows.length > targetPages
+            ? Math.max(12, Math.ceil(visibleRows.length / targetPages))
+            : 12;
+
         const chunks = [];
         if (visibleRows.length === 0) {
-            chunks.push({ rows: [], isLast: true });
+            chunks.push({ rows: [], isFirst: true, isLast: true });
         } else {
             for (let i = 0; i < visibleRows.length; i += rowsPerPage) {
                 chunks.push({
                     rows: visibleRows.slice(i, i + rowsPerPage),
+                    isFirst: i === 0,
                     isLast: i + rowsPerPage >= visibleRows.length
                 });
             }
@@ -2804,7 +2821,13 @@
         const pageItems = [];
         for (let idx = 0; idx < chunks.length; idx++) {
             const chunk = chunks[idx];
-            const canvas = await renderPrintMirrorChunkCanvas(sourceEl, tableEl, chunk.rows, chunk.isLast);
+            const canvas = await renderPrintMirrorChunkCanvas(
+                sourceEl,
+                tableEl,
+                chunk.rows,
+                chunk.isFirst,
+                chunk.isLast
+            );
 
             let drawW = printableW;
             let drawH = (canvas.height / canvas.width) * drawW;
