@@ -283,13 +283,13 @@
 
         .print-month-banner h2 {
             margin: 0;
-            font-size: 18px;
+            font-size: 20px;
             color: #2c3e50;
         }
 
         .print-month-banner h3 {
             margin: 4px 0 0 0;
-            font-size: 15px;
+            font-size: 16px;
             color: #0e6251;
             text-transform: uppercase;
         }
@@ -569,60 +569,75 @@
             max-width: 90%;
         }
 
-        /* PDF এক্সপোর্ট: প্রিন্টের মতো লেআউট ও কলাম */
-        .pdf-export-clone {
+        /* হুবহু প্রিন্ট পেজের মতো PDF ক্যানভাস লেআউট */
+        .pdf-print-mirror {
             background: #ffffff !important;
             color: #000000 !important;
-            padding: 18px 22px !important;
-            width: 1120px !important;
-            font-size: 13.5px !important;
+            padding: 12px 14px !important;
+            width: 1260px !important;
             box-sizing: border-box !important;
         }
 
-        .pdf-export-clone .no-print,
-        .pdf-export-clone .remaining-due-col {
+        .pdf-print-mirror .no-print,
+        .pdf-print-mirror .remaining-due-col {
             display: none !important;
         }
 
-        .pdf-export-clone .print-month-banner {
+        .pdf-print-mirror .print-month-banner {
             display: block !important;
         }
 
-        .pdf-export-clone .print-sign-col {
+        .pdf-print-mirror .print-sign-col {
             display: table-cell !important;
             min-width: 155px !important;
             width: 165px !important;
         }
 
-        .pdf-export-clone .table-responsive {
+        .pdf-print-mirror .table-responsive {
             overflow: visible !important;
         }
 
-        .pdf-export-clone table {
+        .pdf-print-mirror table {
             width: 100% !important;
-            font-size: 13.5px !important;
-            line-height: 1.42 !important;
+            table-layout: auto !important;
+            font-size: 15px !important;
+            line-height: 1.5 !important;
             box-shadow: none !important;
             overflow: visible !important;
+            border-radius: 0 !important;
         }
 
-        .pdf-export-clone th,
-        .pdf-export-clone td {
-            padding: 8px 7px !important;
+        .pdf-print-mirror th,
+        .pdf-print-mirror td {
+            padding: 11px 9px !important;
             border: 1px solid #888 !important;
             white-space: nowrap;
             color: #000000 !important;
+            font-size: 14.5px !important;
+            line-height: 1.45 !important;
+            vertical-align: middle !important;
         }
 
-        .pdf-export-clone .due-inline-input,
-        .pdf-export-clone .paid-inline-input {
+        .pdf-print-mirror th {
+            padding: 12px 9px !important;
+            font-size: 15px !important;
+        }
+
+        .pdf-print-mirror .serial-badge {
+            font-size: 13.5px !important;
+            padding: 4px 8px !important;
+        }
+
+        .pdf-print-mirror .due-inline-input,
+        .pdf-print-mirror .paid-inline-input {
             display: none !important;
         }
 
-        .pdf-export-clone .print-only-value {
+        .pdf-print-mirror .print-only-value {
             display: inline !important;
             color: #000000 !important;
             font-weight: 800 !important;
+            font-size: 14.5px !important;
         }
 
         @page {
@@ -2674,7 +2689,7 @@
             });
         }
 
-        const width = cloneEl.scrollWidth || 1120;
+        const width = cloneEl.scrollWidth || 1260;
         const height = cloneEl.scrollHeight || 800;
         const serializer = new XMLSerializer();
         const xhtml = serializer.serializeToString(cloneEl);
@@ -2715,40 +2730,64 @@
         }
     }
 
-    async function generatePdfBlobFromElement(sourceEl) {
-        const clone = sourceEl.cloneNode(true);
-        clone.classList.add('pdf-export-clone');
+    function buildPrintMirrorContainer(sourceEl) {
+        const mirror = document.createElement('div');
+        mirror.className = 'pdf-print-mirror';
 
-        const origInputs = sourceEl.querySelectorAll('input, select');
-        const cloneInputs = clone.querySelectorAll('input, select');
-        origInputs.forEach((orig, idx) => {
-            const target = cloneInputs[idx];
-            if (!target) return;
-            if (orig.type === 'checkbox') target.checked = orig.checked;
-            else target.value = orig.value;
-        });
+        const banner = sourceEl.querySelector('.print-month-banner');
+        if (banner) {
+            const bClone = banner.cloneNode(true);
+            bClone.style.display = 'block';
+            mirror.appendChild(bClone);
+        } else {
+            const fallbackBanner = document.createElement('div');
+            fallbackBanner.className = 'print-month-banner';
+            fallbackBanner.style.display = 'block';
+            fallbackBanner.innerHTML = `<h2>BAY FISHING CORPORATION LTD</h2><h3>${getEnglishMonthYear(getSelectedMonth())}</h3>`;
+            mirror.appendChild(fallbackBanner);
+        }
+
+        const tableWrap = sourceEl.querySelector('.table-responsive') || sourceEl.querySelector('table');
+        if (tableWrap) {
+            const tClone = tableWrap.cloneNode(true);
+            const origInputs = tableWrap.querySelectorAll('input, select');
+            const cloneInputs = tClone.querySelectorAll('input, select');
+            origInputs.forEach((orig, idx) => {
+                const target = cloneInputs[idx];
+                if (!target) return;
+                if (orig.type === 'checkbox') target.checked = orig.checked;
+                else target.value = orig.value;
+            });
+            mirror.appendChild(tClone);
+        }
+
+        return mirror;
+    }
+
+    async function generatePdfBlobFromElement(sourceEl) {
+        const mirror = buildPrintMirrorContainer(sourceEl);
 
         const wrapper = document.createElement('div');
         wrapper.style.position = 'fixed';
         wrapper.style.left = '-99999px';
         wrapper.style.top = '0';
         wrapper.style.background = '#ffffff';
-        wrapper.appendChild(clone);
+        wrapper.appendChild(mirror);
         document.body.appendChild(wrapper);
 
         try {
             const pageW = 841.89; // A4 Landscape pt
             const pageH = 595.28;
-            const marginPt = 20;
+            const marginPt = 18;
             const printableW = pageW - marginPt * 2;
             const printableH = pageH - marginPt * 2;
 
-            const domWidth = clone.scrollWidth || clone.offsetWidth || 1120;
-            const fullCanvas = await captureElementToCanvas(clone);
+            const domWidth = mirror.scrollWidth || mirror.offsetWidth || 1260;
+            const fullCanvas = await captureElementToCanvas(mirror);
             const scaleRatio = fullCanvas.width / domWidth;
 
-            const rootRect = clone.getBoundingClientRect();
-            const theadEl = clone.querySelector('table thead');
+            const rootRect = mirror.getBoundingClientRect();
+            const theadEl = mirror.querySelector('table thead');
             let headerTopPx = 0;
             let headerHeightPx = 0;
             if (theadEl) {
@@ -2757,7 +2796,7 @@
                 headerHeightPx = Math.max(0, Math.ceil(trRect.height * scaleRatio));
             }
 
-            const rowBounds = Array.from(clone.querySelectorAll('tbody tr'))
+            const rowBounds = Array.from(mirror.querySelectorAll('tbody tr, tfoot tr'))
                 .map(row => {
                     const r = row.getBoundingClientRect();
                     return {
