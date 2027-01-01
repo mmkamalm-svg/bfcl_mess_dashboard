@@ -569,20 +569,29 @@
             max-width: 90%;
         }
 
+        /* PDF এক্সপোর্ট: প্রিন্টের মতো বড় ফন্ট, মার্জিন ও স্বাক্ষর কলাম */
         .pdf-export-clone {
             background: #ffffff !important;
             color: #000000 !important;
-            padding: 14px !important;
-            width: 1180px !important;
-            font-size: 11px !important;
+            padding: 22px 26px !important;
+            width: 1120px !important;
+            font-size: 14.5px !important;
+            box-sizing: border-box !important;
         }
 
-        .pdf-export-clone .no-print {
+        .pdf-export-clone .no-print,
+        .pdf-export-clone .remaining-due-col {
             display: none !important;
         }
 
         .pdf-export-clone .print-month-banner {
             display: block !important;
+        }
+
+        .pdf-export-clone .print-sign-col {
+            display: table-cell !important;
+            min-width: 155px !important;
+            width: 165px !important;
         }
 
         .pdf-export-clone .table-responsive {
@@ -591,16 +600,18 @@
 
         .pdf-export-clone table {
             width: 100% !important;
-            font-size: 10.5px !important;
+            font-size: 14px !important;
+            line-height: 1.45 !important;
             box-shadow: none !important;
             overflow: visible !important;
         }
 
         .pdf-export-clone th,
         .pdf-export-clone td {
-            padding: 5px 6px !important;
-            border: 1px solid #ccc !important;
+            padding: 10px 8px !important;
+            border: 1px solid #888 !important;
             white-space: nowrap;
+            color: #000000 !important;
         }
 
         .pdf-export-clone .due-inline-input,
@@ -610,6 +621,8 @@
 
         .pdf-export-clone .print-only-value {
             display: inline !important;
+            color: #000000 !important;
+            font-weight: 800 !important;
         }
 
         @page {
@@ -2579,7 +2592,7 @@
         return bytes;
     }
 
-    function buildMultiPagePdfBlob(pageItems, pageWidthPt, pageHeightPt) {
+    function buildMultiPagePdfBlobWithMargin(pageItems, pageWidthPt, pageHeightPt, marginPt = 24) {
         const encoder = new TextEncoder();
         const chunks = [];
         let offset = 0;
@@ -2589,6 +2602,9 @@
             chunks.push(arr);
             offset += arr.length;
         }
+
+        const printableW = Math.max(1, pageWidthPt - marginPt * 2);
+        const printableH = Math.max(1, pageHeightPt - marginPt * 2);
 
         const objects = [];
         function addObject(bodyFn) {
@@ -2607,7 +2623,7 @@
                 return { prefix: header, raw: item.jpegBytes, suffix: `\nendstream` };
             });
 
-            const contentStream = `q\n${pageWidthPt.toFixed(2)} 0 0 ${pageHeightPt.toFixed(2)} 0 0 cm\n/Im${idx} Do\nQ\n`;
+            const contentStream = `q\n${printableW.toFixed(2)} 0 0 ${printableH.toFixed(2)} ${marginPt.toFixed(2)} ${marginPt.toFixed(2)} cm\n/Im${idx} Do\nQ\n`;
             const contentBytes = encoder.encode(contentStream);
             const contentObjNum = addObject(() => ({
                 prefix: `<< /Length ${contentBytes.length} >>\nstream\n`,
@@ -2661,7 +2677,7 @@
             });
         }
 
-        const width = cloneEl.scrollWidth || 1180;
+        const width = cloneEl.scrollWidth || 1120;
         const height = cloneEl.scrollHeight || 800;
         const serializer = new XMLSerializer();
         const xhtml = serializer.serializeToString(cloneEl);
@@ -2734,33 +2750,65 @@
         document.body.appendChild(wrapper);
 
         try {
-            const domWidth = clone.scrollWidth || clone.offsetWidth || 1180;
+            const pageW = 841.89;
+            const pageH = 595.28;
+            const marginPt = 24;
+            const printableW = pageW - marginPt * 2;
+            const printableH = pageH - marginPt * 2;
+
+            const sourceTable = clone.querySelector('table');
+            const sourceThead = sourceTable ? sourceTable.querySelector('thead') : null;
+            let headerCanvas = null;
+            if (sourceThead) {
+                const headerWrap = document.createElement('div');
+                headerWrap.className = 'pdf-export-clone';
+                headerWrap.style.padding = '0';
+                headerWrap.style.width = `${clone.clientWidth || 1120}px`;
+                const hTable = document.createElement('table');
+                hTable.style.marginTop = '0';
+                hTable.appendChild(sourceThead.cloneNode(true));
+                headerWrap.appendChild(hTable);
+                wrapper.appendChild(headerWrap);
+                headerCanvas = await captureElementToCanvas(headerWrap);
+                wrapper.removeChild(headerWrap);
+            }
+
+            const domWidth = clone.scrollWidth || clone.offsetWidth || 1120;
             const fullCanvas = await captureElementToCanvas(clone);
             const scaleRatio = fullCanvas.width / domWidth;
             const rowBounds = getSafeRowBreakBounds(clone, scaleRatio);
 
-            const pageW = 841.89;
-            const pageH = 595.28;
-            const maxSliceHeightPx = Math.max(1, Math.floor(fullCanvas.width * (pageH / pageW)));
+            const maxPageHeightPx = Math.max(1, Math.floor(fullCanvas.width * (printableH / printableW)));
+            const headerHeightPx = headerCanvas ? Math.min(headerCanvas.height, Math.floor(maxPageHeightPx * 0.25)) : 0;
 
             const pageItems = [];
             let yOffset = 0;
+            let pageIndex = 0;
 
             while (yOffset < fullCanvas.height) {
-                let targetEnd = Math.min(yOffset + maxSliceHeightPx, fullCanvas.height);
+                const usableHeightPx = pageIndex === 0 ? maxPageHeightPx : Math.max(1, maxPageHeightPx - headerHeightPx);
+                let targetEnd = Math.min(yOffset + usableHeightPx, fullCanvas.height);
+
                 if (targetEnd < fullCanvas.height) {
                     const splitRow = rowBounds.find(b => b.top < targetEnd && b.bottom > targetEnd);
                     if (splitRow && splitRow.top > yOffset + 40) targetEnd = Math.floor(splitRow.top);
                 }
 
-                const currentSliceH = Math.max(1, targetEnd - yOffset);
                 const sliceCanvas = document.createElement('canvas');
                 sliceCanvas.width = fullCanvas.width;
-                sliceCanvas.height = maxSliceHeightPx;
+                sliceCanvas.height = maxPageHeightPx;
                 const sCtx = sliceCanvas.getContext('2d');
                 sCtx.fillStyle = '#ffffff';
                 sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-                sCtx.drawImage(fullCanvas, 0, yOffset, fullCanvas.width, currentSliceH, 0, 0, fullCanvas.width, currentSliceH);
+
+                let drawY = 0;
+                if (pageIndex > 0 && headerCanvas) {
+                    sCtx.drawImage(headerCanvas, 0, 0, headerCanvas.width, headerHeightPx, 0, 0, sliceCanvas.width, headerHeightPx);
+                    drawY = headerHeightPx;
+                }
+
+                const currentSliceH = Math.max(1, targetEnd - yOffset);
+                sCtx.drawImage(fullCanvas, 0, yOffset, fullCanvas.width, currentSliceH, 0, drawY, sliceCanvas.width, currentSliceH);
 
                 const jpegUrl = sliceCanvas.toDataURL('image/jpeg', 0.92);
                 pageItems.push({
@@ -2770,9 +2818,10 @@
                 });
 
                 yOffset = targetEnd;
+                pageIndex++;
             }
 
-            return buildMultiPagePdfBlob(pageItems, pageW, pageH);
+            return buildMultiPagePdfBlobWithMargin(pageItems, pageW, pageH, marginPt);
         } finally {
             document.body.removeChild(wrapper);
         }
