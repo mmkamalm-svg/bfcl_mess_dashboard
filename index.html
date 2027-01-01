@@ -569,13 +569,13 @@
             max-width: 90%;
         }
 
-        /* PDF এক্সপোর্ট: প্রিন্টের মতো বড় ফন্ট, মার্জিন ও স্বাক্ষর কলাম */
+        /* PDF এক্সপোর্ট: প্রিন্টের মতো লেআউট ও কলাম */
         .pdf-export-clone {
             background: #ffffff !important;
             color: #000000 !important;
-            padding: 22px 26px !important;
+            padding: 18px 22px !important;
             width: 1120px !important;
-            font-size: 14.5px !important;
+            font-size: 13.5px !important;
             box-sizing: border-box !important;
         }
 
@@ -600,15 +600,15 @@
 
         .pdf-export-clone table {
             width: 100% !important;
-            font-size: 14px !important;
-            line-height: 1.45 !important;
+            font-size: 13.5px !important;
+            line-height: 1.42 !important;
             box-shadow: none !important;
             overflow: visible !important;
         }
 
         .pdf-export-clone th,
         .pdf-export-clone td {
-            padding: 10px 8px !important;
+            padding: 8px 7px !important;
             border: 1px solid #888 !important;
             white-space: nowrap;
             color: #000000 !important;
@@ -2592,7 +2592,7 @@
         return bytes;
     }
 
-    function buildMultiPagePdfBlobWithMargin(pageItems, pageWidthPt, pageHeightPt, marginPt = 24) {
+    function buildMultiPagePdfBlobExact(pageItems, pageWidthPt, pageHeightPt) {
         const encoder = new TextEncoder();
         const chunks = [];
         let offset = 0;
@@ -2602,9 +2602,6 @@
             chunks.push(arr);
             offset += arr.length;
         }
-
-        const printableW = Math.max(1, pageWidthPt - marginPt * 2);
-        const printableH = Math.max(1, pageHeightPt - marginPt * 2);
 
         const objects = [];
         function addObject(bodyFn) {
@@ -2623,7 +2620,7 @@
                 return { prefix: header, raw: item.jpegBytes, suffix: `\nendstream` };
             });
 
-            const contentStream = `q\n${printableW.toFixed(2)} 0 0 ${printableH.toFixed(2)} ${marginPt.toFixed(2)} ${marginPt.toFixed(2)} cm\n/Im${idx} Do\nQ\n`;
+            const contentStream = `q\n${item.drawW.toFixed(2)} 0 0 ${item.drawH.toFixed(2)} ${item.drawX.toFixed(2)} ${item.drawY.toFixed(2)} cm\n/Im${idx} Do\nQ\n`;
             const contentBytes = encoder.encode(contentStream);
             const contentObjNum = addObject(() => ({
                 prefix: `<< /Length ${contentBytes.length} >>\nstream\n`,
@@ -2718,16 +2715,6 @@
         }
     }
 
-    function getSafeRowBreakBounds(cloneEl, scaleRatio) {
-        const rootRect = cloneEl.getBoundingClientRect();
-        return Array.from(cloneEl.querySelectorAll('tr'))
-            .map(row => {
-                const r = row.getBoundingClientRect();
-                return { top: (r.top - rootRect.top) * scaleRatio, bottom: (r.bottom - rootRect.top) * scaleRatio };
-            })
-            .filter(b => b.bottom > b.top);
-    }
-
     async function generatePdfBlobFromElement(sourceEl) {
         const clone = sourceEl.cloneNode(true);
         clone.classList.add('pdf-export-clone');
@@ -2750,78 +2737,95 @@
         document.body.appendChild(wrapper);
 
         try {
-            const pageW = 841.89;
+            const pageW = 841.89; // A4 Landscape pt
             const pageH = 595.28;
-            const marginPt = 24;
+            const marginPt = 20;
             const printableW = pageW - marginPt * 2;
             const printableH = pageH - marginPt * 2;
-
-            const sourceTable = clone.querySelector('table');
-            const sourceThead = sourceTable ? sourceTable.querySelector('thead') : null;
-            let headerCanvas = null;
-            if (sourceThead) {
-                const headerWrap = document.createElement('div');
-                headerWrap.className = 'pdf-export-clone';
-                headerWrap.style.padding = '0';
-                headerWrap.style.width = `${clone.clientWidth || 1120}px`;
-                const hTable = document.createElement('table');
-                hTable.style.marginTop = '0';
-                hTable.appendChild(sourceThead.cloneNode(true));
-                headerWrap.appendChild(hTable);
-                wrapper.appendChild(headerWrap);
-                headerCanvas = await captureElementToCanvas(headerWrap);
-                wrapper.removeChild(headerWrap);
-            }
 
             const domWidth = clone.scrollWidth || clone.offsetWidth || 1120;
             const fullCanvas = await captureElementToCanvas(clone);
             const scaleRatio = fullCanvas.width / domWidth;
-            const rowBounds = getSafeRowBreakBounds(clone, scaleRatio);
+
+            const rootRect = clone.getBoundingClientRect();
+            const theadEl = clone.querySelector('table thead');
+            let headerTopPx = 0;
+            let headerHeightPx = 0;
+            if (theadEl) {
+                const trRect = theadEl.getBoundingClientRect();
+                headerTopPx = Math.max(0, Math.floor((trRect.top - rootRect.top) * scaleRatio));
+                headerHeightPx = Math.max(0, Math.ceil(trRect.height * scaleRatio));
+            }
+
+            const rowBounds = Array.from(clone.querySelectorAll('tbody tr'))
+                .map(row => {
+                    const r = row.getBoundingClientRect();
+                    return {
+                        top: (r.top - rootRect.top) * scaleRatio,
+                        bottom: (r.bottom - rootRect.top) * scaleRatio
+                    };
+                })
+                .filter(b => b.bottom > b.top);
 
             const maxPageHeightPx = Math.max(1, Math.floor(fullCanvas.width * (printableH / printableW)));
-            const headerHeightPx = headerCanvas ? Math.min(headerCanvas.height, Math.floor(maxPageHeightPx * 0.25)) : 0;
-
             const pageItems = [];
             let yOffset = 0;
             let pageIndex = 0;
 
-            while (yOffset < fullCanvas.height) {
-                const usableHeightPx = pageIndex === 0 ? maxPageHeightPx : Math.max(1, maxPageHeightPx - headerHeightPx);
-                let targetEnd = Math.min(yOffset + usableHeightPx, fullCanvas.height);
+            while (yOffset < fullCanvas.height - 2) {
+                const reservedHeader = (pageIndex > 0 && headerHeightPx > 0) ? headerHeightPx : 0;
+                const usableBodyHeightPx = Math.max(40, maxPageHeightPx - reservedHeader);
+                let targetEnd = Math.min(yOffset + usableBodyHeightPx, fullCanvas.height);
 
                 if (targetEnd < fullCanvas.height) {
                     const splitRow = rowBounds.find(b => b.top < targetEnd && b.bottom > targetEnd);
-                    if (splitRow && splitRow.top > yOffset + 40) targetEnd = Math.floor(splitRow.top);
+                    if (splitRow && splitRow.top > yOffset + 30) {
+                        targetEnd = Math.floor(splitRow.top);
+                    }
                 }
 
+                const sliceBodyH = Math.max(1, targetEnd - yOffset);
                 const sliceCanvas = document.createElement('canvas');
                 sliceCanvas.width = fullCanvas.width;
-                sliceCanvas.height = maxPageHeightPx;
+                sliceCanvas.height = reservedHeader + sliceBodyH;
+
                 const sCtx = sliceCanvas.getContext('2d');
                 sCtx.fillStyle = '#ffffff';
                 sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
 
-                let drawY = 0;
-                if (pageIndex > 0 && headerCanvas) {
-                    sCtx.drawImage(headerCanvas, 0, 0, headerCanvas.width, headerHeightPx, 0, 0, sliceCanvas.width, headerHeightPx);
-                    drawY = headerHeightPx;
+                if (reservedHeader > 0) {
+                    sCtx.drawImage(
+                        fullCanvas,
+                        0, headerTopPx, fullCanvas.width, headerHeightPx,
+                        0, 0, fullCanvas.width, headerHeightPx
+                    );
                 }
 
-                const currentSliceH = Math.max(1, targetEnd - yOffset);
-                sCtx.drawImage(fullCanvas, 0, yOffset, fullCanvas.width, currentSliceH, 0, drawY, sliceCanvas.width, currentSliceH);
+                sCtx.drawImage(
+                    fullCanvas,
+                    0, yOffset, fullCanvas.width, sliceBodyH,
+                    0, reservedHeader, fullCanvas.width, sliceBodyH
+                );
 
                 const jpegUrl = sliceCanvas.toDataURL('image/jpeg', 0.92);
+                const drawW = printableW;
+                const drawH = Math.min(printableH, (sliceCanvas.height / sliceCanvas.width) * printableW);
+
                 pageItems.push({
                     jpegBytes: dataUrlToUint8Array(jpegUrl),
                     pixelWidth: sliceCanvas.width,
-                    pixelHeight: sliceCanvas.height
+                    pixelHeight: sliceCanvas.height,
+                    drawX: marginPt,
+                    drawY: pageH - marginPt - drawH,
+                    drawW,
+                    drawH
                 });
 
                 yOffset = targetEnd;
                 pageIndex++;
             }
 
-            return buildMultiPagePdfBlobWithMargin(pageItems, pageW, pageH, marginPt);
+            return buildMultiPagePdfBlobExact(pageItems, pageW, pageH);
         } finally {
             document.body.removeChild(wrapper);
         }
